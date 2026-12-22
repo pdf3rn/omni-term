@@ -667,6 +667,8 @@ impl Store {
 
     fn init(db: Db) -> anyhow::Result<Self> {
         db.pragma_update(None, "foreign_keys", true)?;
+        // Con dos ventanas abiertas a la vez, una espera a que la otra termine de escribir en lugar de fallar con «database is locked».
+        db.busy_timeout(std::time::Duration::from_secs(5))?;
         let mut store = Self { db };
         store.migrate()?;
         Ok(store)
