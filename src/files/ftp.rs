@@ -54,6 +54,9 @@ macro_rules! on_client {
 fn tls_connector() -> AsyncRustlsConnector {
     let mut roots = RootCertStore::empty();
     roots.extend(webpki_roots::TLS_SERVER_ROOTS.iter().cloned());
+    // rustls 0.23.48 marca el proveedor de ring como obsoleto porque no trae intercambio de claves poscuántico;
+    // la app usa ring en todo el TLS (FTP, actualizaciones), así que se mantiene hasta pasar a aws-lc-rs.
+    #[allow(deprecated)]
     let provider = Arc::new(tokio_rustls::rustls::crypto::ring::default_provider());
     let config = ClientConfig::builder_with_provider(provider)
         .with_safe_default_protocol_versions()
