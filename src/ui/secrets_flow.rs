@@ -1,7 +1,7 @@
 //! Almacén de secretos: desbloqueo, guardado, cambio de modo y migración.
 
-use crate::i18n::t;
 use super::*;
+use crate::i18n::t;
 
 impl App {
     /// Clave maestra en uso: la del almacén activo o la de una migración en curso.
@@ -86,16 +86,7 @@ impl App {
 
     pub(super) fn ask_unlock(&mut self, then: Pending) {
         let creating = self.active_master().is_some_and(|m| !m.is_initialized().unwrap_or(false));
-        self.dialog = Some(Dialog::Unlock(UnlockPrompt {
-            creating,
-            reveal: false,
-            input: String::new(),
-            confirm: String::new(),
-            error: None,
-            then,
-            focus: true,
-            busy: None,
-        }));
+        self.dialog = Some(Dialog::Unlock(UnlockPrompt { creating, reveal: false, input: String::new(), confirm: String::new(), error: None, then, focus: true, busy: None }));
     }
 
     pub(super) fn save_secret(&mut self, account: String, secret: Zeroizing<String>) {

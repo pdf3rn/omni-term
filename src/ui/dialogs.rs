@@ -4,11 +4,13 @@ use crate::i18n::t;
 use eframe::egui::{self, CollapsingHeader, Color32, FontId, Id, Modal, RichText, ScrollArea, TextEdit};
 use zeroize::Zeroizing;
 
-use crate::ui::cursor::HandExt;
-use crate::data::secrets::SecretKind;
-use crate::data::settings::{AccentChoice, AnsiChoice, CursorChoice, Settings, StartupChoice, ThemeChoice, MAX_FONT_SIZE, MAX_SCROLLBACK, MIN_FONT_SIZE, MIN_SCROLLBACK};
 use crate::connect::ssh::{HostKeyChange, HostKeyRequest, PromptRequest};
-use crate::data::store::{Encoding, FilesKind, FtpOptions, FtpTls, Flow, Newline, Parity, Protocol, SerialOptions, TelnetOptions, BAUD_RATES, Auth, Connection, Forward, ForwardKind, Snippet};
+use crate::data::secrets::SecretKind;
+use crate::data::settings::{AccentChoice, AnsiChoice, CursorChoice, MAX_FONT_SIZE, MAX_SCROLLBACK, MIN_FONT_SIZE, MIN_SCROLLBACK, Settings, StartupChoice, ThemeChoice};
+use crate::data::store::{
+    Auth, BAUD_RATES, Connection, Encoding, FilesKind, Flow, Forward, ForwardKind, FtpOptions, FtpTls, Newline, Parity, Protocol, SerialOptions, Snippet, TelnetOptions,
+};
+use crate::ui::cursor::HandExt;
 use crate::ui::theme;
 
 mod conn_edit;
@@ -21,6 +23,7 @@ mod update;
 mod welcome;
 
 // Los diálogos se usan siempre como `dialogs::X`: este módulo es su fachada.
+use self::conn_edit::{KIND_LIST_WIDTH, edit_body};
 pub use self::conn_form::*;
 pub use self::import::*;
 pub use self::prompts::*;
@@ -28,7 +31,6 @@ pub use self::settings::*;
 pub use self::shell::*;
 pub use self::update::*;
 pub use self::welcome::*;
-use self::conn_edit::{edit_body, KIND_LIST_WIDTH};
 
 impl Dialog {
     /// Error sin reintento: `title` dice qué falló y `detail` el porqué.
@@ -79,11 +81,7 @@ pub enum Outcome {
     Alternate,
 }
 
-pub fn show(
-    ctx: &egui::Context,
-    dialog: &mut Dialog,
-    connections: &[Connection],
-) -> Outcome {
+pub fn show(ctx: &egui::Context, dialog: &mut Dialog, connections: &[Connection]) -> Outcome {
     match dialog {
         Dialog::ConfirmClose(confirm) => {
             let title = match confirm.action {
@@ -114,11 +112,7 @@ pub fn show(
             let spec = Spec::new(t("dialogs-pegar-varias-lineas")).width(520.0).accept(t("pane-pegar")).icon(DialogIcon::Warning);
             let action = shell(ctx, spec, |ui| {
                 let lines = confirm.text.lines().count();
-                ui.label(if lines > 1 {
-                    crate::tf!("dialogs-paste-lines", "n" => lines)
-                } else {
-                    t("dialogs-el-texto-termina-en-un").to_string()
-                });
+                ui.label(if lines > 1 { crate::tf!("dialogs-paste-lines", "n" => lines) } else { t("dialogs-el-texto-termina-en-un").to_string() });
                 ui.add_space(theme::space::XS);
                 egui::Frame::new().fill(theme::surface()).corner_radius(theme::radius::SMALL).inner_margin(theme::space::S).show(ui, |ui| {
                     ScrollArea::vertical().max_height(180.0).show(ui, |ui| {
@@ -331,12 +325,9 @@ pub fn show(
         }
         Dialog::Unlock(prompt) => {
             let title = if prompt.creating { t("dialogs-crear-clave-maestra") } else { t("dialogs-desbloquear-secretos") };
-            let valid = !prompt.creating
-                || (prompt.input.chars().count() >= MIN_MASTER_KEY && prompt.input == prompt.confirm);
-            let mut spec = Spec::new(title)
-                .width(440.0)
-                .accept(if prompt.creating { t("explorer-crear") } else { t("dialogs-desbloquear") })
-                .accept_enabled(valid && prompt.busy.is_none());
+            let valid = !prompt.creating || (prompt.input.chars().count() >= MIN_MASTER_KEY && prompt.input == prompt.confirm);
+            let mut spec =
+                Spec::new(title).width(440.0).accept(if prompt.creating { t("explorer-crear") } else { t("dialogs-desbloquear") }).accept_enabled(valid && prompt.busy.is_none());
             if !prompt.creating {
                 spec = spec.extra(t("dialogs-olvide-la-clave"));
             }
@@ -365,7 +356,11 @@ pub fn show(
             }
         }
         Dialog::HostKeyChanged(change) => {
-            let spec = Spec::new(t("dialogs-la-huella-del-servidor-ha")).icon(DialogIcon::Error).cancel(t("pane-cerrar")).extra(t("dialogs-copiar-comando")).extra(t("dialogs-olvidar-y-volver-a-conectar"));
+            let spec = Spec::new(t("dialogs-la-huella-del-servidor-ha"))
+                .icon(DialogIcon::Error)
+                .cancel(t("pane-cerrar"))
+                .extra(t("dialogs-copiar-comando"))
+                .extra(t("dialogs-olvidar-y-volver-a-conectar"));
             match shell(ctx, spec, |ui| host_key_changed_body(ui, change)) {
                 Action::Cancel => Outcome::Cancel,
                 Action::Extra(0) => {

@@ -1,7 +1,7 @@
 //! Marco común de los diálogos: título, cuerpo y pie con botones.
 
-use crate::i18n::t;
 use super::*;
+use crate::i18n::t;
 
 /// Aspecto de la acción principal.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -192,9 +192,7 @@ pub fn shell(ctx: &egui::Context, spec: Spec, body: impl FnOnce(&mut egui::Ui) -
     let ctrl_enter = !just_opened && spec.submit == Submit::CtrlEnter && ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::Enter));
     let enter = !just_opened && spec.submit == Submit::Enter && ctx.input(|i| i.modifiers.is_none() && i.key_pressed(egui::Key::Enter));
     let strip = if theme::is_light() { theme::surface() } else { theme::base() };
-    let frame = egui::Frame::popup(&ctx.global_style())
-        .inner_margin(egui::Margin::ZERO)
-        .corner_radius(egui::CornerRadius::same(theme::radius::CONTROL));
+    let frame = egui::Frame::popup(&ctx.global_style()).inner_margin(egui::Margin::ZERO).corner_radius(egui::CornerRadius::same(theme::radius::CONTROL));
     let icon = spec.icon.or((spec.tone == Tone::Danger).then_some(DialogIcon::Warning));
     let response = Modal::new(id()).frame(frame).show(ctx, |ui| {
         ui.set_width(spec.width);
@@ -227,20 +225,20 @@ pub fn shell(ctx: &egui::Context, spec: Spec, body: impl FnOnce(&mut egui::Ui) -
                 ui.label(RichText::new(context).small().color(theme::subtext()));
             }
             field_enter = match icon {
-                    Some(icon) => {
-                        let mut enter = false;
-                        ui.horizontal_top(|ui| {
-                            ui.spacing_mut().item_spacing.x = 12.0;
-                            let (glyph, color) = match icon {
-                                DialogIcon::Warning => (crate::ui::icons::WARNING, theme::identity(1)),
-                                DialogIcon::Error => (crate::ui::icons::ERROR, theme::red()),
-                                DialogIcon::Info => (crate::ui::icons::INFO, theme::accent()),
-                            };
-                            ui.add_sized([26.0, 26.0], egui::Label::new(RichText::new(glyph).size(24.0).color(color)));
-                            ui.vertical(|ui| enter = body(ui));
-                        });
-                        enter
-                    }
+                Some(icon) => {
+                    let mut enter = false;
+                    ui.horizontal_top(|ui| {
+                        ui.spacing_mut().item_spacing.x = 12.0;
+                        let (glyph, color) = match icon {
+                            DialogIcon::Warning => (crate::ui::icons::WARNING, theme::identity(1)),
+                            DialogIcon::Error => (crate::ui::icons::ERROR, theme::red()),
+                            DialogIcon::Info => (crate::ui::icons::INFO, theme::accent()),
+                        };
+                        ui.add_sized([26.0, 26.0], egui::Label::new(RichText::new(glyph).size(24.0).color(color)));
+                        ui.vertical(|ui| enter = body(ui));
+                    });
+                    enter
+                }
                 None => body(ui),
             };
         });
@@ -300,11 +298,14 @@ pub fn shell(ctx: &egui::Context, spec: Spec, body: impl FnOnce(&mut egui::Ui) -
         if side > 0.0 {
             let panel = egui::Rect::from_min_max(egui::pos2(full_title.min.x, full_title.max.y), egui::pos2(full_title.min.x + side, full_foot.min.y));
             let form = egui::Rect::from_min_max(egui::pos2(panel.max.x, panel.min.y), egui::pos2(full_title.max.x, panel.max.y));
-            ui.painter().set(side_bg, egui::Shape::Vec(vec![
-                egui::Shape::rect_filled(panel, egui::CornerRadius::ZERO, theme::sunken()),
-                egui::Shape::rect_filled(form, egui::CornerRadius::ZERO, theme::base()),
-                egui::Shape::line_segment([panel.right_top(), panel.right_bottom()], egui::Stroke::new(theme::stroke::HAIRLINE, theme::surface())),
-            ]));
+            ui.painter().set(
+                side_bg,
+                egui::Shape::Vec(vec![
+                    egui::Shape::rect_filled(panel, egui::CornerRadius::ZERO, theme::sunken()),
+                    egui::Shape::rect_filled(form, egui::CornerRadius::ZERO, theme::base()),
+                    egui::Shape::line_segment([panel.right_top(), panel.right_bottom()], egui::Stroke::new(theme::stroke::HAIRLINE, theme::surface())),
+                ]),
+            );
         }
         // Con un widget enfocado con Tab, Enter ya lo pulsa a él; un campo de una línea suelta el foco al pulsarlo.
         let unfocused = ui.memory(|m| m.focused().is_none());

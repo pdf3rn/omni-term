@@ -172,11 +172,7 @@ pub(super) fn install_visuals(ctx: &egui::Context) {
 
     v.interact_cursor = Some(egui::CursorIcon::PointingHand);
     v.widgets.noninteractive.bg_stroke = Stroke::new(theme::stroke::HAIRLINE, theme::surface());
-    for (widget, fill) in [
-        (&mut v.widgets.inactive, theme::surface()),
-        (&mut v.widgets.hovered, theme::hover()),
-        (&mut v.widgets.active, theme::selection()),
-    ] {
+    for (widget, fill) in [(&mut v.widgets.inactive, theme::surface()), (&mut v.widgets.hovered, theme::hover()), (&mut v.widgets.active, theme::selection())] {
         widget.weak_bg_fill = fill;
         widget.bg_fill = fill;
         widget.bg_stroke = Stroke::NONE;

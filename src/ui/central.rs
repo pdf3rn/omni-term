@@ -1,7 +1,7 @@
 //! Zona central: lo que muestra la pestaña activa (terminal, explorador, contenedores, ajustes) o la pantalla de inicio.
 
-use crate::i18n::t;
 use super::*;
+use crate::i18n::t;
 
 impl App {
     pub(super) fn central_area(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
@@ -131,11 +131,13 @@ impl App {
                         panes.set_ratio(&path, ratio);
                     }
 
-                    let pressed = ctx.input(|i| (i.pointer.primary_pressed() || i.pointer.button_pressed(egui::PointerButton::Secondary)).then(|| i.pointer.interact_pos()).flatten());
+                    let pressed =
+                        ctx.input(|i| (i.pointer.primary_pressed() || i.pointer.button_pressed(egui::PointerButton::Secondary)).then(|| i.pointer.interact_pos()).flatten());
                     if let Some(position) = pressed
-                        && let Some((id, _)) = leaves.iter().find(|(_, rect)| rect.contains(position)) {
-                            *focused = *id;
-                        }
+                        && let Some((id, _)) = leaves.iter().find(|(_, rect)| rect.contains(position))
+                    {
+                        *focused = *id;
+                    }
 
                     for (id, rect) in &leaves {
                         if let Some(pane) = panes.get_mut(*id) {
@@ -151,7 +153,10 @@ impl App {
                             let grip_slot = corner.translate(Vec2::new(-PANE_BUTTON, 0.0));
                             if zoomed.is_some() && !search_open {
                                 let galley = ui.painter().layout_no_wrap(t("central-ampliado").to_string(), FontId::proportional(theme::size::CAPTION), theme::subtext());
-                                let badge = Rect::from_min_size(Pos2::new(grip_slot.min.x - galley.size().x - theme::space::L * 2.0, rect.min.y + theme::space::XS), galley.size() + Vec2::new(theme::space::L, theme::space::XS) * 2.0);
+                                let badge = Rect::from_min_size(
+                                    Pos2::new(grip_slot.min.x - galley.size().x - theme::space::L * 2.0, rect.min.y + theme::space::XS),
+                                    galley.size() + Vec2::new(theme::space::L, theme::space::XS) * 2.0,
+                                );
                                 ui.painter().rect_filled(badge, CornerRadius::same(theme::radius::SMALL), theme::surface());
                                 ui.painter().galley(badge.min + Vec2::new(theme::space::L, theme::space::XS), galley, theme::subtext());
                             }
@@ -173,14 +178,15 @@ impl App {
                         }
                     }
                     if leaves.len() > 1
-                        && let Some((_, rect)) = leaves.iter().find(|(id, _)| id == focused) {
-                            ui.painter().rect_stroke(
-                                rect.expand(4.0),
-                                CornerRadius::same(theme::radius::SMALL),
-                                egui::Stroke::new(theme::stroke::MEDIUM, identity.unwrap_or_else(theme::accent).gamma_multiply(0.7)),
-                                egui::StrokeKind::Outside,
-                            );
-                        }
+                        && let Some((_, rect)) = leaves.iter().find(|(id, _)| id == focused)
+                    {
+                        ui.painter().rect_stroke(
+                            rect.expand(4.0),
+                            CornerRadius::same(theme::radius::SMALL),
+                            egui::Stroke::new(theme::stroke::MEDIUM, identity.unwrap_or_else(theme::accent).gamma_multiply(0.7)),
+                            egui::StrokeKind::Outside,
+                        );
+                    }
                     if let Some(pane) = panes.get_mut(*focused) {
                         disconnected = pane.session.is_disconnected();
                         request = pane.take_request();
@@ -240,18 +246,15 @@ impl App {
 
             if disconnected {
                 let mut clicked = false;
-                egui::Area::new(egui::Id::NULL.with("reconnect"))
-                    .pivot(Align2::CENTER_BOTTOM)
-                    .fixed_pos(Pos2::new(area.center().x, area.max.y - 24.0))
-                    .show(ctx, |ui| {
-                        Frame::popup(ui.style()).inner_margin(Margin::symmetric(14, 10)).show(ui, |ui| {
-                            ui.horizontal(|ui| {
-                                ui.label(t("central-sesion-desconectada"));
-                                let button = Button::new(RichText::new(t("view-reconectar")).color(theme::base()));
-                                clicked = crate::ui::kit::button_with(ui, button, crate::ui::kit::Variant::Primary).clicked();
-                            });
+                egui::Area::new(egui::Id::NULL.with("reconnect")).pivot(Align2::CENTER_BOTTOM).fixed_pos(Pos2::new(area.center().x, area.max.y - 24.0)).show(ctx, |ui| {
+                    Frame::popup(ui.style()).inner_margin(Margin::symmetric(14, 10)).show(ui, |ui| {
+                        ui.horizontal(|ui| {
+                            ui.label(t("central-sesion-desconectada"));
+                            let button = Button::new(RichText::new(t("view-reconectar")).color(theme::base()));
+                            clicked = crate::ui::kit::button_with(ui, button, crate::ui::kit::Variant::Primary).clicked();
                         });
                     });
+                });
                 let enter = input_enabled && ctx.input(|i| i.key_pressed(Key::Enter));
                 if clicked || enter {
                     reconnect = Some(active);

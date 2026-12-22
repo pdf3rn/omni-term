@@ -1,9 +1,9 @@
 //! Gestor de contraseñas: escribir una contraseña guardada en el terminal (Ctrl+Alt+P), por ejemplo
 //! cuando `sudo` la pide, y darlas de alta, editarlas y borrarlas desde Ajustes.
 
-use crate::i18n::t;
 use super::*;
 use crate::data::secrets::password_account;
+use crate::i18n::t;
 use crate::terminal::password_prompt::looks_like_password_prompt;
 use crate::ui::dialogs::{PasswordRequest, TypeRequest};
 use crate::ui::palette::PasswordSource;
@@ -56,9 +56,7 @@ impl App {
 
     fn password_label(&self, source: PasswordSource) -> String {
         match source {
-            PasswordSource::Connection(id) => {
-                self.connections.iter().find(|c| c.id == Some(id)).map_or_else(|| t("passwords-la-conexion").into(), |c| format!("«{}»", c.name))
-            }
+            PasswordSource::Connection(id) => self.connections.iter().find(|c| c.id == Some(id)).map_or_else(|| t("passwords-la-conexion").into(), |c| format!("«{}»", c.name)),
             PasswordSource::Saved(id) => self.passwords.iter().find(|p| p.id == Some(id)).map_or_else(|| t("connecting-la-contrasena").into(), |p| format!("«{}»", p.name)),
         }
     }

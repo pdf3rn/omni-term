@@ -7,20 +7,17 @@ use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use eframe::egui::{
-    self, Align2, Button, Color32, CornerRadius, FontFamily, FontId, Id, Pos2, ProgressBar, Rect,
-    RichText, ScrollArea, Sense, TextEdit, UiBuilder, Vec2,
-};
+use eframe::egui::{self, Align2, Button, Color32, CornerRadius, FontFamily, FontId, Id, Pos2, ProgressBar, Rect, RichText, ScrollArea, Sense, TextEdit, UiBuilder, Vec2};
 
-use crate::ui::cursor::HandExt;
-use crate::ui::icons;
-use crate::ui::dialogs::{error_dialog, shell, Action, ErrorAction, ErrorInfo, Spec};
-use crate::files::remotefs::{self, RemoteFs};
-use crate::files::sftp::{self, Entry, SortKey};
 use crate::connect::ssh::{Credentials, UiEvent};
 use crate::data::store::Connection;
-use crate::ui::theme;
+use crate::files::remotefs::{self, RemoteFs};
+use crate::files::sftp::{self, Entry, SortKey};
 use crate::files::transfer::{self, Conflict, Resolution, Transfer, TransferEvent, TransferState};
+use crate::ui::cursor::HandExt;
+use crate::ui::dialogs::{Action, ErrorAction, ErrorInfo, Spec, error_dialog, shell};
+use crate::ui::icons;
+use crate::ui::theme;
 
 const ROW_HEIGHT: f32 = 22.0;
 const MIDDLE_WIDTH: f32 = 60.0;
@@ -169,11 +166,7 @@ impl Explorer {
             transfers_open: true,
             narrow_side: Side::Local,
         };
-        let start = paths
-            .0
-            .filter(|p| Path::new(p).is_dir())
-            .or_else(|| std::env::home_dir().map(|h| h.to_string_lossy().into_owned()))
-            .unwrap_or_else(|| ".".into());
+        let start = paths.0.filter(|p| Path::new(p).is_dir()).or_else(|| std::env::home_dir().map(|h| h.to_string_lossy().into_owned())).unwrap_or_else(|| ".".into());
         explorer.local.set_path(start);
         explorer.refresh_local();
         explorer.connect();
@@ -338,10 +331,8 @@ impl Explorer {
     }
 
     fn refresh_after_transfers(&mut self) {
-        let (uploaded, downloaded) = (
-            self.transfers.iter().any(|t| t.upload && t.state() == TransferState::Done),
-            self.transfers.iter().any(|t| !t.upload && t.state() == TransferState::Done),
-        );
+        let (uploaded, downloaded) =
+            (self.transfers.iter().any(|t| t.upload && t.state() == TransferState::Done), self.transfers.iter().any(|t| !t.upload && t.state() == TransferState::Done));
         self.transfers.retain(|t| !matches!(t.state(), TransferState::Done));
         if uploaded {
             self.refresh_remote();
@@ -353,8 +344,7 @@ impl Explorer {
 
     fn upload_selected(&mut self) {
         let Some(session) = self.session() else { return };
-        let sources: Vec<PathBuf> =
-            self.local.selected_entries().iter().map(|e| Path::new(&self.local.path).join(&e.name)).collect();
+        let sources: Vec<PathBuf> = self.local.selected_entries().iter().map(|e| Path::new(&self.local.path).join(&e.name)).collect();
         if sources.is_empty() || self.remote.path.is_empty() {
             return;
         }
@@ -362,37 +352,18 @@ impl Explorer {
     }
 
     fn start_upload(&mut self, session: Arc<dyn RemoteFs>, sources: Vec<PathBuf>) {
-        let transfer = transfer::upload(
-            &self.runtime,
-            session,
-            sources,
-            self.remote.path.clone(),
-            self.transfer_events.clone(),
-            self.wake.clone(),
-        );
+        let transfer = transfer::upload(&self.runtime, session, sources, self.remote.path.clone(), self.transfer_events.clone(), self.wake.clone());
         self.transfers.push(transfer);
         self.transfers_open = true;
     }
 
     fn download_selected(&mut self) {
         let Some(session) = self.session() else { return };
-        let sources: Vec<(String, bool)> = self
-            .remote
-            .selected_entries()
-            .iter()
-            .map(|e| (sftp::join(&self.remote.path, &e.name), e.is_dir))
-            .collect();
+        let sources: Vec<(String, bool)> = self.remote.selected_entries().iter().map(|e| (sftp::join(&self.remote.path, &e.name), e.is_dir)).collect();
         if sources.is_empty() {
             return;
         }
-        let transfer = transfer::download(
-            &self.runtime,
-            session,
-            sources,
-            PathBuf::from(&self.local.path),
-            self.transfer_events.clone(),
-            self.wake.clone(),
-        );
+        let transfer = transfer::download(&self.runtime, session, sources, PathBuf::from(&self.local.path), self.transfer_events.clone(), self.wake.clone());
         self.transfers.push(transfer);
         self.transfers_open = true;
     }
@@ -442,10 +413,7 @@ impl Explorer {
         } else {
             let pane_width = ((panes_area.width() - MIDDLE_WIDTH) / 2.0).max(120.0);
             local_rect = Rect::from_min_size(panes_area.min, Vec2::new(pane_width, panes_area.height()));
-            middle_rect = Rect::from_min_size(
-                Pos2::new(local_rect.max.x, panes_area.min.y),
-                Vec2::new(MIDDLE_WIDTH, panes_area.height()),
-            );
+            middle_rect = Rect::from_min_size(Pos2::new(local_rect.max.x, panes_area.min.y), Vec2::new(MIDDLE_WIDTH, panes_area.height()));
             remote_rect = Rect::from_min_max(Pos2::new(middle_rect.max.x, panes_area.min.y), panes_area.max);
         }
 
@@ -482,28 +450,27 @@ impl Explorer {
 
             let zone = ui.interact(rect, Id::NULL.with(("explorer-drop", matches!(side, Side::Remote))), Sense::hover());
             if let Some(payload) = zone.dnd_hover_payload::<Side>()
-                && *payload != side {
-                    ui.painter().rect_stroke(
-                        rect.shrink(2.0),
-                        CornerRadius::same(theme::radius::CONTROL),
-                        egui::Stroke::new(theme::stroke::THICK, theme::accent()),
-                        egui::StrokeKind::Inside,
-                    );
-                }
+                && *payload != side
+            {
+                ui.painter().rect_stroke(
+                    rect.shrink(2.0),
+                    CornerRadius::same(theme::radius::CONTROL),
+                    egui::Stroke::new(theme::stroke::THICK, theme::accent()),
+                    egui::StrokeKind::Inside,
+                );
+            }
             if let Some(payload) = zone.dnd_release_payload::<Side>()
-                && *payload != side {
-                    dropped_on = Some((*payload, side));
-                }
+                && *payload != side
+            {
+                dropped_on = Some((*payload, side));
+            }
         }
 
         if failure.is_some() && (!narrow || self.narrow_side == Side::Remote) {
             let mut retry = false;
-            egui::Area::new(Id::NULL.with("explorer-retry"))
-                .pivot(Align2::CENTER_CENTER)
-                .fixed_pos(Pos2::new(remote_rect.center().x, remote_rect.center().y))
-                .show(&ctx, |ui| {
-                    retry = crate::ui::kit::button(ui, t("view-reintentar"), crate::ui::kit::Variant::Primary).clicked();
-                });
+            egui::Area::new(Id::NULL.with("explorer-retry")).pivot(Align2::CENTER_CENTER).fixed_pos(Pos2::new(remote_rect.center().x, remote_rect.center().y)).show(&ctx, |ui| {
+                retry = crate::ui::kit::button(ui, t("view-reintentar"), crate::ui::kit::Variant::Primary).clicked();
+            });
             if retry {
                 self.connect();
             }
@@ -513,10 +480,9 @@ impl Explorer {
             let mut middle = ui.new_child(UiBuilder::new().max_rect(middle_rect.shrink(6.0)));
             middle.add_space((middle_rect.height() / 2.0 - 56.0).max(40.0));
             middle.spacing_mut().item_spacing.y = 8.0;
-            for (glyph, tip, from) in [
-                (icons::ARROW_RIGHT, t("explorer-subir-copia-la-seleccion-local"), Side::Local),
-                (icons::ARROW_LEFT, t("explorer-bajar-copia-la-seleccion-remota"), Side::Remote),
-            ] {
+            for (glyph, tip, from) in
+                [(icons::ARROW_RIGHT, t("explorer-subir-copia-la-seleccion-local"), Side::Local), (icons::ARROW_LEFT, t("explorer-bajar-copia-la-seleccion-remota"), Side::Remote)]
+            {
                 let clicked = middle.vertical_centered(|ui| crate::ui::kit::IconButton::new(glyph).size(theme::size::ICON_LG).show(ui).on_hover_text(tip).clicked()).inner;
                 if clicked {
                     self.copy_from(from);
@@ -532,10 +498,9 @@ impl Explorer {
         let dropped: Vec<PathBuf> = ctx.input(|i| i.raw.dropped_files.iter().map(|f| f.path().to_path_buf()).collect());
         if !dropped.is_empty() {
             let over_remote = ctx.input(|i| i.pointer.hover_pos()).is_some_and(|p| remote_rect.contains(p));
-            if over_remote
-                && let Some(session) = self.session() {
-                    self.start_upload(session, dropped);
-                }
+            if over_remote && let Some(session) = self.session() {
+                self.start_upload(session, dropped);
+            }
         }
 
         if self.dialog.is_none() && !ctx.egui_wants_keyboard_input() {
@@ -629,9 +594,7 @@ impl Explorer {
             }
             PaneAction::Up => {
                 let path = match side {
-                    Side::Local => Path::new(&state.path)
-                        .parent()
-                        .map_or(state.path.clone(), |p| p.to_string_lossy().into_owned()),
+                    Side::Local => Path::new(&state.path).parent().map_or(state.path.clone(), |p| p.to_string_lossy().into_owned()),
                     Side::Remote => sftp::parent(&state.path),
                 };
                 self.navigate(side, path);
@@ -655,10 +618,11 @@ impl Explorer {
             }
             PaneAction::OpenSelected => {
                 if let [entry] = state.selected_entries().as_slice()
-                    && entry.is_dir {
-                        let name = entry.name.clone();
-                        self.apply(ctx, side, PaneAction::Open(name));
-                    }
+                    && entry.is_dir
+                {
+                    let name = entry.name.clone();
+                    self.apply(ctx, side, PaneAction::Open(name));
+                }
             }
             PaneAction::CopyPath => {
                 let paths: Vec<String> = state
@@ -692,8 +656,7 @@ impl Explorer {
             }
             PaneAction::Permissions => {
                 if let Some(entry) = state.selected_entries().first() {
-                    self.dialog =
-                        Some(Dialog::Permissions { name: entry.name.clone(), mode: entry.permissions.unwrap_or(0o644) });
+                    self.dialog = Some(Dialog::Permissions { name: entry.name.clone(), mode: entry.permissions.unwrap_or(0o644) });
                 }
             }
             PaneAction::Sort(key) => {
@@ -725,7 +688,8 @@ impl Explorer {
         let running = self.transfers.iter().filter(|t| t.state() == TransferState::Running).count();
         ui.horizontal(|ui| {
             let caret = if self.transfers_open { icons::CARET_DOWN } else { icons::CARET_RIGHT };
-            let title = if running > 0 { format!("{caret}  {}", crate::tf!("explorer-transfers-running", "n" => running)) } else { format!("{caret}  {}", t("explorer-transfers")) };
+            let title =
+                if running > 0 { format!("{caret}  {}", crate::tf!("explorer-transfers-running", "n" => running)) } else { format!("{caret}  {}", t("explorer-transfers")) };
             let header = crate::ui::kit::button_with(ui, Button::new(RichText::new(title).small().color(theme::subtext())), crate::ui::kit::Variant::Ghost);
             if header.on_hover_text(t("explorer-mostrar-u-ocultar-la-lista")).hand().clicked() {
                 self.transfers_open = !self.transfers_open;
@@ -756,7 +720,9 @@ impl Explorer {
                     };
                     ui.add(ProgressBar::new(if state == TransferState::Done { 1.0 } else { fraction }).desired_width(180.0));
                     ui.label(RichText::new(text).small().color(theme::subtext()));
-                    if state == TransferState::Running && crate::ui::kit::button_with(ui, Button::new(icons::X), crate::ui::kit::Variant::Ghost).on_hover_text(t("explorer-cancelar")).clicked() {
+                    if state == TransferState::Running
+                        && crate::ui::kit::button_with(ui, Button::new(icons::X), crate::ui::kit::Variant::Ghost).on_hover_text(t("explorer-cancelar")).clicked()
+                    {
                         transfer.cancel();
                     }
                 });
@@ -791,16 +757,14 @@ impl Explorer {
             Dialog::ConfirmDelete { side, names } => {
                 let local = *side == Side::Local;
                 let what = if names.len() == 1 { format!("\"{}\"", names[0]) } else { crate::tf!("explorer-n-items", "n" => names.len()) };
-                let spec = Spec::new(if local { t("explorer-mover-a-la-papelera") } else { t("explorer-eliminar-en-el-servidor") })
-                    .width(380.0)
-                    .accept(if local { t("explorer-mover") } else { t("explorer-eliminar") });
+                let spec = Spec::new(if local { t("explorer-mover-a-la-papelera") } else { t("explorer-eliminar-en-el-servidor") }).width(380.0).accept(if local {
+                    t("explorer-mover")
+                } else {
+                    t("explorer-eliminar")
+                });
                 let spec = if local { spec } else { spec.danger() };
                 accept_or_cancel(shell(ctx, spec, |ui| {
-                    ui.label(if local {
-                        crate::tf!("explorer-confirm-trash", "what" => what.clone())
-                    } else {
-                        crate::tf!("explorer-confirm-delete", "what" => what.clone())
-                    });
+                    ui.label(if local { crate::tf!("explorer-confirm-trash", "what" => what.clone()) } else { crate::tf!("explorer-confirm-delete", "what" => what.clone()) });
                     false
                 }))
             }
@@ -825,22 +789,14 @@ impl Explorer {
                             ui.end_row();
                         }
                     });
-                    ui.label(
-                        RichText::new(format!("{:04o}  {}", *mode & 0o7777, sftp::format_mode(*mode)))
-                            .monospace()
-                            .color(theme::subtext()),
-                    );
+                    ui.label(RichText::new(format!("{:04o}  {}", *mode & 0o7777, sftp::format_mode(*mode))).monospace().color(theme::subtext()));
                     false
                 }))
             }
             Dialog::Conflict { conflict, apply_all } => {
                 // Reemplazar es la acción destructiva: botón rojo y nunca con Enter.
-                let spec = Spec::new(t("explorer-el-destino-ya-existe"))
-                    .width(380.0)
-                    .accept(t("explorer-reemplazar"))
-                    .danger()
-                    .extra(t("explorer-omitir"))
-                    .extra(t("explorer-renombrar"));
+                let spec =
+                    Spec::new(t("explorer-el-destino-ya-existe")).width(380.0).accept(t("explorer-reemplazar")).danger().extra(t("explorer-omitir")).extra(t("explorer-renombrar"));
                 let name = conflict.name.clone();
                 match shell(ctx, spec, |ui| {
                     ui.label(crate::tf!("explorer-already-exists", "name" => name.clone()));
@@ -858,14 +814,10 @@ impl Explorer {
                 ErrorAction::Close => Outcome::Cancel,
                 _ => Outcome::None,
             },
-            Dialog::Message(text) => accept_or_cancel(shell(
-                ctx,
-                Spec::new(t("explorer-aviso")).width(380.0).cancel(t("explorer-aceptar")).backdrop_closes(),
-                |ui| {
-                    ui.label(text.as_str());
-                    false
-                },
-            )),
+            Dialog::Message(text) => accept_or_cancel(shell(ctx, Spec::new(t("explorer-aviso")).width(380.0).cancel(t("explorer-aceptar")).backdrop_closes(), |ui| {
+                ui.label(text.as_str());
+                false
+            })),
         };
 
         match (outcome, dialog) {
@@ -949,11 +901,7 @@ fn list_local(path: &Path) -> std::io::Result<Vec<Entry>> {
             name: item.file_name().to_string_lossy().into_owned(),
             is_dir: metadata.is_dir(),
             size: metadata.len(),
-            modified: metadata
-                .modified()
-                .ok()
-                .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
-                .map(|d| d.as_secs()),
+            modified: metadata.modified().ok().and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map(|d| d.as_secs()),
             permissions: None,
         });
     }
@@ -969,27 +917,16 @@ pub fn human_size(bytes: u64) -> String {
         value /= 1024.0;
         unit += 1;
     }
-    if unit == 0 {
-        format!("{bytes} B")
-    } else {
-        format!("{value:.1} {}", UNITS[unit])
-    }
+    if unit == 0 { format!("{bytes} B") } else { format!("{value:.1} {}", UNITS[unit]) }
 }
 
 fn format_duration(seconds: u64) -> String {
-    if seconds >= 3600 {
-        format!("{}:{:02}:{:02}", seconds / 3600, seconds / 60 % 60, seconds % 60)
-    } else {
-        format!("{}:{:02}", seconds / 60, seconds % 60)
-    }
+    if seconds >= 3600 { format!("{}:{:02}:{:02}", seconds / 3600, seconds / 60 % 60, seconds % 60) } else { format!("{}:{:02}", seconds / 60, seconds % 60) }
 }
 
 fn format_time(seconds: u64) -> String {
     use chrono::TimeZone;
-    chrono::Local
-        .timestamp_opt(seconds as i64, 0)
-        .single()
-        .map_or_else(String::new, |t| t.format("%Y-%m-%d %H:%M").to_string())
+    chrono::Local.timestamp_opt(seconds as i64, 0).single().map_or_else(String::new, |t| t.format("%Y-%m-%d %H:%M").to_string())
 }
 
 /// Botón de la barra de herramientas con su explicación; devuelve `true` al pulsarlo (si está habilitado).
@@ -1100,15 +1037,7 @@ fn breadcrumb(ui: &mut egui::Ui, side: Side, state: &mut PaneState, actions: &mu
     }
 }
 
-fn pane_ui(
-    ui: &mut egui::Ui,
-    side: Side,
-    title: &str,
-    state: &mut PaneState,
-    status: Option<&str>,
-    can_delete: bool,
-    can_chmod: bool,
-) -> Vec<PaneAction> {
+fn pane_ui(ui: &mut egui::Ui, side: Side, title: &str, state: &mut PaneState, status: Option<&str>, can_delete: bool, can_chmod: bool) -> Vec<PaneAction> {
     let show_permissions = side == Side::Remote && ui.available_width() > 440.0;
     let mut actions = Vec::new();
     if !title.is_empty() {
@@ -1134,7 +1063,9 @@ fn pane_ui(
         if tool_button(ui, icons::PENCIL, t("explorer-renombrar-f2"), one, false) {
             actions.push(PaneAction::Rename);
         }
-        if side == Side::Remote && tool_button(ui, icons::LOCK, if can_chmod { t("explorer-permisos") } else { t("explorer-este-protocolo-no-admite-permisos") }, one && can_chmod, false) {
+        if side == Side::Remote
+            && tool_button(ui, icons::LOCK, if can_chmod { t("explorer-permisos") } else { t("explorer-este-protocolo-no-admite-permisos") }, one && can_chmod, false)
+        {
             actions.push(PaneAction::Permissions);
         }
         let delete_tip = if can_delete { t("explorer-eliminar-supr") } else { t("explorer-mover-a-la-papelera-supr") };
@@ -1160,7 +1091,13 @@ fn pane_ui(
     let (head, _) = ui.allocate_exact_size(Vec2::new(ui.available_width(), 22.0), Sense::hover());
     let columns = [
         (SortKey::Name, t("conn-edit-nombre"), Rect::from_min_max(head.min, Pos2::new(head.max.x - 200.0, head.max.y)), Align2::LEFT_CENTER, head.min.x + 8.0),
-        (SortKey::Size, t("explorer-tamano"), Rect::from_min_max(Pos2::new(head.max.x - 200.0, head.min.y), Pos2::new(head.max.x - 110.0, head.max.y)), Align2::RIGHT_CENTER, head.max.x - 150.0),
+        (
+            SortKey::Size,
+            t("explorer-tamano"),
+            Rect::from_min_max(Pos2::new(head.max.x - 200.0, head.min.y), Pos2::new(head.max.x - 110.0, head.max.y)),
+            Align2::RIGHT_CENTER,
+            head.max.x - 150.0,
+        ),
         (SortKey::Modified, t("explorer-modificado"), Rect::from_min_max(Pos2::new(head.max.x - 110.0, head.min.y), head.max), Align2::RIGHT_CENTER, head.max.x - 8.0),
     ];
     let current_sort = state.sort.unwrap_or((SortKey::Name, true));

@@ -44,7 +44,11 @@ pub enum Zone {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Drop {
-    Pane { tab: u64, target: u64, zone: Zone },
+    Pane {
+        tab: u64,
+        target: u64,
+        zone: Zone,
+    },
     /// Sobre la pestaña: a la derecha de su panel con foco.
     Tab(u64),
     /// Una pestaña nueva en esta posición.
@@ -288,7 +292,9 @@ impl App {
         let (head, tail) = self.tabs.split_at_mut(high);
         let (a, b) = (&mut head[low], &mut tail[0]);
         let (source, destination) = if from < to { (a, b) } else { (b, a) };
-        let (Body::Terminal { panes: src, zoomed: src_zoom, .. }, Body::Terminal { panes: dst, focused, zoomed: dst_zoom, .. }) = (&mut source.body, &mut destination.body) else { return };
+        let (Body::Terminal { panes: src, zoomed: src_zoom, .. }, Body::Terminal { panes: dst, focused, zoomed: dst_zoom, .. }) = (&mut source.body, &mut destination.body) else {
+            return;
+        };
         let (Some(moving), Some(other)) = (src.get_mut(drag.pane), dst.get_mut(target)) else { return };
         std::mem::swap(moving, other);
         // Cada panel toma el id de la hoja en la que ha quedado.

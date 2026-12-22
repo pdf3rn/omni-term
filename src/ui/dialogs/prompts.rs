@@ -1,7 +1,7 @@
 //! Diálogos pequeños: errores, contraseñas, confirmaciones y avisos.
 
-use crate::i18n::t;
 use super::*;
+use crate::i18n::t;
 
 pub struct SnippetForm {
     pub id: Option<i64>,
@@ -17,13 +17,7 @@ impl SnippetForm {
     }
 
     pub fn from_snippet(snippet: &Snippet) -> Self {
-        Self {
-            id: snippet.id,
-            title: snippet.title.clone(),
-            tag: snippet.tag.clone(),
-            body: snippet.body.clone(),
-            error: None,
-        }
+        Self { id: snippet.id, title: snippet.title.clone(), tag: snippet.tag.clone(), body: snippet.body.clone(), error: None }
     }
 
     pub fn to_snippet(&self) -> Result<Snippet, String> {
@@ -72,7 +66,10 @@ pub enum PaneTarget {
 pub enum Purpose {
     Terminal,
     /// Un panel dentro de una pestaña de terminal existente.
-    Pane { tab: u64, target: PaneTarget },
+    Pane {
+        tab: u64,
+        target: PaneTarget,
+    },
     /// Explorador de archivos, con las rutas (local, remota) a restaurar.
     Explorer(Option<String>, Option<String>),
 }
@@ -219,7 +216,10 @@ pub enum CloseAction {
     Others(u64),
     Right(u64),
     /// Un panel de una pestaña dividida.
-    Pane { tab: u64, pane: u64 },
+    Pane {
+        tab: u64,
+        pane: u64,
+    },
     Window,
 }
 
@@ -273,12 +273,7 @@ pub(super) fn snippet_body(ui: &mut egui::Ui, form: &mut SnippetForm) -> bool {
     });
     ui.label(t("prompts-contenido"));
     ui.label(RichText::new(t("prompts-variables-help")).small().color(theme::subtext()));
-    ui.add(
-        TextEdit::multiline(&mut form.body)
-            .font(egui::TextStyle::Monospace)
-            .desired_rows(8)
-            .desired_width(f32::INFINITY),
-    );
+    ui.add(TextEdit::multiline(&mut form.body).font(egui::TextStyle::Monospace).desired_rows(8).desired_width(f32::INFINITY));
     error_label(ui, &form.error);
     false
 }
@@ -392,10 +387,7 @@ pub(super) fn host_key_body(ui: &mut egui::Ui, request: &HostKeyRequest) -> bool
 }
 
 pub(super) fn host_key_changed_body(ui: &mut egui::Ui, change: &HostKeyChange) -> bool {
-    ui.label(
-        RichText::new(t("prompts-omni-term-no-se-ha"))
-            .color(theme::red()),
-    );
+    ui.label(RichText::new(t("prompts-omni-term-no-se-ha")).color(theme::red()));
     ui.add_space(theme::space::XS);
     egui::Grid::new("host_key_changed").num_columns(2).spacing([14.0, 6.0]).show(ui, |ui| {
         ui.label(t("conn-edit-servidor"));

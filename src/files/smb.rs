@@ -9,16 +9,16 @@ use anyhow::Context as _;
 use async_trait::async_trait;
 use futures_util::StreamExt;
 use smb::{
-    Client, ClientConfig, CreateOptions, Directory, FileAccessMask, FileAttributes, FileCreateArgs, FileDispositionInformation,
-    FileIdBothDirectoryInformation, FileRenameInformation, ReadAt, Resource, UncPath, WriteAt,
+    Client, ClientConfig, CreateOptions, Directory, FileAccessMask, FileAttributes, FileCreateArgs, FileDispositionInformation, FileIdBothDirectoryInformation,
+    FileRenameInformation, ReadAt, Resource, UncPath, WriteAt,
 };
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::task::JoinHandle;
 
-use crate::files::remotefs::{PipeEnd, Reader, RemoteFs, Writer};
-use crate::files::sftp::{self, Entry};
 use crate::connect::ssh::Credentials;
 use crate::data::store::Connection;
+use crate::files::remotefs::{PipeEnd, Reader, RemoteFs, Writer};
+use crate::files::sftp::{self, Entry};
 
 const CHUNK: usize = 60 * 1024;
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(15);
@@ -73,13 +73,7 @@ impl SmbFs {
                 continue;
             }
             let modified = info.last_write_time.date_time().assume_utc().unix_timestamp();
-            entries.push(Entry {
-                name,
-                is_dir: info.file_attributes.directory(),
-                size: info.end_of_file,
-                modified: u64::try_from(modified).ok(),
-                permissions: None,
-            });
+            entries.push(Entry { name, is_dir: info.file_attributes.directory(), size: info.end_of_file, modified: u64::try_from(modified).ok(), permissions: None });
         }
         sftp::sort_entries(&mut entries);
         Ok(entries)
@@ -87,10 +81,7 @@ impl SmbFs {
 
     /// Marca para borrar un archivo o una carpeta vacía y la cierra.
     async fn delete_one(&self, path: &str) -> anyhow::Result<()> {
-        let args = FileCreateArgs {
-            desired_access: FileAccessMask::new().with_delete(true).with_generic_read(true),
-            ..FileCreateArgs::make_open_existing(FileAccessMask::new())
-        };
+        let args = FileCreateArgs { desired_access: FileAccessMask::new().with_delete(true).with_generic_read(true), ..FileCreateArgs::make_open_existing(FileAccessMask::new()) };
         let resource = self.open(path, &args).await?;
         match resource {
             Resource::File(file) => {
@@ -142,10 +133,7 @@ impl RemoteFs for SmbFs {
     }
 
     async fn rename(&self, from: &str, to: &str) -> anyhow::Result<()> {
-        let args = FileCreateArgs {
-            desired_access: FileAccessMask::new().with_delete(true).with_generic_read(true),
-            ..FileCreateArgs::make_open_existing(FileAccessMask::new())
-        };
+        let args = FileCreateArgs { desired_access: FileAccessMask::new().with_delete(true).with_generic_read(true), ..FileCreateArgs::make_open_existing(FileAccessMask::new()) };
         let new_name = to.trim_matches('/').replace('/', "\\");
         let info = FileRenameInformation { replace_if_exists: false.into(), root_directory: 0, file_name: new_name.as_str().into() };
         match self.open(from, &args).await? {
@@ -288,4 +276,3 @@ pub async fn connect(connection: &Connection, credentials: &Credentials) -> anyh
     }
     Err(anyhow::anyhow!("{}", last_error.unwrap_or_default())).context(t("err-smb-rejected"))
 }
-

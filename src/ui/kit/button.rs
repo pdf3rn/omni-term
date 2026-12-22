@@ -150,7 +150,16 @@ impl IconButton {
     }
 
     pub fn show(self, ui: &mut Ui) -> egui::Response {
-        let (rect, response) = ui.allocate_exact_size(Vec2::splat(self.side()), if !self.enabled { Sense::hover() } else if self.skip_focus { Sense::CLICK } else { Sense::click() });
+        let (rect, response) = ui.allocate_exact_size(
+            Vec2::splat(self.side()),
+            if !self.enabled {
+                Sense::hover()
+            } else if self.skip_focus {
+                Sense::CLICK
+            } else {
+                Sense::click()
+            },
+        );
         self.paint(ui, rect, response)
     }
 

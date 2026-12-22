@@ -20,11 +20,7 @@ const MAX_DEPTH: usize = 64;
 /// Un nombre que llega del otro lado sirve como nombre de archivo local: nada de separadores, `..` ni unidades.
 /// Un servidor malicioso podría mandar `../../.bashrc` o una ruta absoluta para escribir fuera del destino.
 fn safe_name(name: &str) -> bool {
-    !name.is_empty()
-        && name != "."
-        && name != ".."
-        && !name.contains(['/', '\\', '\0'])
-        && !(cfg!(windows) && name.contains(':'))
+    !name.is_empty() && name != "." && name != ".." && !name.contains(['/', '\\', '\0']) && !(cfg!(windows) && name.contains(':'))
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -199,13 +195,7 @@ pub fn upload(
     transfer
 }
 
-async fn run_upload(
-    transfer: &Transfer,
-    fs: &dyn RemoteFs,
-    sources: Vec<PathBuf>,
-    remote_dir: &str,
-    mut context: Context,
-) -> anyhow::Result<()> {
+async fn run_upload(transfer: &Transfer, fs: &dyn RemoteFs, sources: Vec<PathBuf>, remote_dir: &str, mut context: Context) -> anyhow::Result<()> {
     let target_dir = remote_dir.to_string();
     let items = tokio::task::spawn_blocking(move || plan_local(&sources, &target_dir)).await??;
     transfer.total.store(items.iter().map(|i| i.size).sum(), Ordering::Relaxed);
@@ -254,11 +244,8 @@ fn plan_local(sources: &[PathBuf], remote_dir: &str) -> anyhow::Result<Vec<Item>
     let mut items = Vec::new();
     // Carpetas ya recorridas, por su ruta real: un enlace a una carpeta superior no vuelve a entrar.
     let mut visited = std::collections::HashSet::new();
-    let mut stack: Vec<(PathBuf, String, usize)> = sources
-        .iter()
-        .filter_map(|path| path.file_name().map(|name| (path.clone(), sftp::join(remote_dir, &name.to_string_lossy()), 0)))
-        .rev()
-        .collect();
+    let mut stack: Vec<(PathBuf, String, usize)> =
+        sources.iter().filter_map(|path| path.file_name().map(|name| (path.clone(), sftp::join(remote_dir, &name.to_string_lossy()), 0))).rev().collect();
     while let Some((path, target, depth)) = stack.pop() {
         let metadata = std::fs::metadata(&path)?;
         if metadata.is_dir() {
@@ -301,13 +288,7 @@ pub fn download(
     transfer
 }
 
-async fn run_download(
-    transfer: &Transfer,
-    fs: &dyn RemoteFs,
-    sources: Vec<(String, bool)>,
-    local_dir: &Path,
-    mut context: Context,
-) -> anyhow::Result<()> {
+async fn run_download(transfer: &Transfer, fs: &dyn RemoteFs, sources: Vec<(String, bool)>, local_dir: &Path, mut context: Context) -> anyhow::Result<()> {
     let items = plan_remote(fs, sources, local_dir).await?;
     transfer.total.store(items.iter().map(|i| i.size).sum(), Ordering::Relaxed);
 
@@ -386,9 +367,7 @@ fn free_local_name(target: &Path) -> PathBuf {
 }
 
 fn describe(paths: impl Iterator<Item = String>) -> String {
-    let names: Vec<String> = paths
-        .map(|p| p.trim_end_matches(['/', '\\']).rsplit(['/', '\\']).next().unwrap_or("").to_string())
-        .collect();
+    let names: Vec<String> = paths.map(|p| p.trim_end_matches(['/', '\\']).rsplit(['/', '\\']).next().unwrap_or("").to_string()).collect();
     match names.as_slice() {
         [] => t("explorer-transfers").to_string(),
         [one] => one.clone(),

@@ -1,7 +1,7 @@
 //! Pantalla de edición de conexión: lista de tipos y las filas de cada tipo.
 
-use crate::i18n::t;
 use super::*;
+use crate::i18n::t;
 
 pub(super) fn environment_row(ui: &mut egui::Ui, form: &mut ConnForm) {
     crate::ui::kit::form_row(ui, t("conn-edit-entorno"), |ui| {
@@ -16,7 +16,11 @@ pub(super) fn environment_row(ui: &mut egui::Ui, form: &mut ConnForm) {
             let mut pick = None;
             for (index, (name, _, color)) in ENVIRONMENTS.iter().enumerate() {
                 let selected = selected_at(form, index);
-                let response = crate::ui::kit::chip(ui, t(name), Some(theme::identity(*color)), selected).on_hover_text(if selected { t("conn-edit-clic-para-quitarlo") } else { t("conn-edit-pone-la-etiqueta-y-el") });
+                let response = crate::ui::kit::chip(ui, t(name), Some(theme::identity(*color)), selected).on_hover_text(if selected {
+                    t("conn-edit-clic-para-quitarlo")
+                } else {
+                    t("conn-edit-pone-la-etiqueta-y-el")
+                });
                 nav.item(ui, index, &response);
                 if response.clicked() {
                     pick = Some(index);
@@ -136,7 +140,9 @@ pub(super) fn files_rows(ui: &mut egui::Ui, form: &mut ConnForm) {
         crate::ui::kit::form_row(ui, t("conn-edit-seguridad"), |ui| {
             ui.horizontal_wrapped(|ui| {
                 ui.spacing_mut().item_spacing.x = 4.0;
-                for (tls, label) in [(FtpTls::None, t("conn-edit-sin-cifrar")), (FtpTls::Explicit, t("conn-edit-ftps-explicito")), (FtpTls::Implicit, t("conn-edit-ftps-implicito"))] {
+                for (tls, label) in
+                    [(FtpTls::None, t("conn-edit-sin-cifrar")), (FtpTls::Explicit, t("conn-edit-ftps-explicito")), (FtpTls::Implicit, t("conn-edit-ftps-implicito"))]
+                {
                     if ui.selectable_label(form.ftp_tls == tls, label).hand().clicked() && form.ftp_tls != tls {
                         form.ftp_tls = tls;
                         set_default_port(form);
@@ -164,7 +170,8 @@ pub(super) fn adb_rows(ui: &mut egui::Ui, form: &mut ConnForm) {
             ui.spacing_mut().item_spacing.x = 8.0;
             let width = (ui.available_width() - 90.0 - 8.0).max(120.0);
             crate::ui::kit::text_input(ui, &mut form.host, width, t("conn-edit-vacio-el-unico-conectado"), &mut form.errors.host);
-            let detect = crate::ui::kit::button_with(ui, egui::Button::new(t("conn-edit-detectar")).min_size(egui::vec2(90.0, theme::height::FIELD)), crate::ui::kit::Variant::Secondary);
+            let detect =
+                crate::ui::kit::button_with(ui, egui::Button::new(t("conn-edit-detectar")).min_size(egui::vec2(90.0, theme::height::FIELD)), crate::ui::kit::Variant::Secondary);
             if detect.clicked() {
                 let slot: AdbDevices = std::sync::Arc::new(std::sync::Mutex::new(None));
                 let result = slot.clone();
@@ -213,7 +220,8 @@ pub(super) fn serial_rows(ui: &mut egui::Ui, form: &mut ConnForm) {
             ui.spacing_mut().item_spacing.x = 8.0;
             let width = (ui.available_width() - 90.0 - 8.0).max(120.0);
             crate::ui::kit::text_input(ui, &mut form.host, width, if cfg!(windows) { t("conn-edit-com3") } else { "/dev/ttyUSB0" }, &mut form.errors.host);
-            let detect = crate::ui::kit::button_with(ui, egui::Button::new(t("conn-edit-detectar")).min_size(egui::vec2(90.0, theme::height::FIELD)), crate::ui::kit::Variant::Secondary);
+            let detect =
+                crate::ui::kit::button_with(ui, egui::Button::new(t("conn-edit-detectar")).min_size(egui::vec2(90.0, theme::height::FIELD)), crate::ui::kit::Variant::Secondary);
             if detect.clicked() {
                 form.ports = crate::connect::serial::detect_ports();
             }
@@ -239,7 +247,11 @@ pub(super) fn serial_rows(ui: &mut egui::Ui, form: &mut ConnForm) {
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = 8.0;
             crate::ui::kit::text_input(ui, &mut form.baud, 100.0, "115200", &mut form.errors.port);
-            let speeds = crate::ui::kit::button_with(ui, egui::Button::new(format!("{}  {}", crate::ui::icons::CARET_DOWN, t("conn-edit-baud-unit"))).min_size(egui::vec2(0.0, theme::height::FIELD)), crate::ui::kit::Variant::Secondary);
+            let speeds = crate::ui::kit::button_with(
+                ui,
+                egui::Button::new(format!("{}  {}", crate::ui::icons::CARET_DOWN, t("conn-edit-baud-unit"))).min_size(egui::vec2(0.0, theme::height::FIELD)),
+                crate::ui::kit::Variant::Secondary,
+            );
             egui::Popup::menu(&speeds).show(|ui| {
                 for rate in BAUD_RATES {
                     if ui.button(rate.to_string()).clicked() {
@@ -425,25 +437,24 @@ pub(super) fn kind_list(ui: &mut egui::Ui, form: &mut ConnForm) {
 /// Intérpretes instalados, detectados una sola vez por ejecución.
 pub(super) fn detected_shells(ctx: &egui::Context) -> std::sync::Arc<Vec<crate::connect::local::ShellOption>> {
     let id = Id::NULL.with("detected-shells");
-    ctx.data_mut(|d| d.get_temp_mut_or_insert_with::<std::sync::Arc<Vec<crate::connect::local::ShellOption>>>(id, || std::sync::Arc::new(crate::connect::local::available_shells())).clone())
+    ctx.data_mut(|d| {
+        d.get_temp_mut_or_insert_with::<std::sync::Arc<Vec<crate::connect::local::ShellOption>>>(id, || std::sync::Arc::new(crate::connect::local::available_shells())).clone()
+    })
 }
 
 /// Filas de un motor de contenedores: dónde está (este equipo o un servidor por SSH) y su socket.
 pub(super) fn engine_rows(ui: &mut egui::Ui, form: &mut ConnForm, connections: &[Connection]) {
     let servers: Vec<&Connection> = connections.iter().filter(|c| c.id != form.id && c.is_ssh()).collect();
     crate::ui::kit::form_row(ui, t("conn-edit-ubicacion"), |ui| {
-        let current = form.jump.and_then(|id| servers.iter().find(|c| c.id == Some(id))).map_or(t("explorer-este-equipo").to_string(), |c| format!("{} ({})", c.name, c.destination()));
+        let current =
+            form.jump.and_then(|id| servers.iter().find(|c| c.id == Some(id))).map_or(t("explorer-este-equipo").to_string(), |c| format!("{} ({})", c.name, c.destination()));
         crate::ui::kit::select(ui, "engine-place", ui.available_width(), current, |options| {
             options.value(&mut form.jump, None, t("explorer-este-equipo"));
             for server in &servers {
                 options.value(&mut form.jump, server.id, &format!("{} ({})", server.name, server.destination()));
             }
         });
-        let hint = if servers.is_empty() {
-            t("conn-edit-para-un-servidor-crea-antes")
-        } else {
-            t("conn-edit-en-un-servidor-se-entra")
-        };
+        let hint = if servers.is_empty() { t("conn-edit-para-un-servidor-crea-antes") } else { t("conn-edit-en-un-servidor-se-entra") };
         ui.label(RichText::new(hint).small().color(theme::subtext()));
     });
     ui.add_space(theme::space::ROW);
@@ -520,10 +531,7 @@ pub(super) fn local_rows(ui: &mut egui::Ui, form: &mut ConnForm) {
     ui.add_space(theme::space::ROW);
     crate::ui::kit::form_row(ui, t("conn-edit-variables"), |ui| {
         let width = ui.available_width();
-        ui.add_sized(
-            [width, 66.0],
-            TextEdit::multiline(&mut form.local_vars).hint_text(t("conn-edit-nombre-valor-una-por-linea")).desired_rows(3),
-        );
+        ui.add_sized([width, 66.0], TextEdit::multiline(&mut form.local_vars).hint_text(t("conn-edit-nombre-valor-una-por-linea")).desired_rows(3));
     });
 }
 
@@ -591,98 +599,86 @@ pub(super) fn telnet_rows(ui: &mut egui::Ui, form: &mut ConnForm) {
 
 /// Comando inicial y túneles, solo de SSH; se despliega solo si un túnel tiene un error.
 pub(super) fn advanced_rows(ui: &mut egui::Ui, form: &mut ConnForm, connections: &[Connection], ssh: bool) {
-    let shown = CollapsingHeader::new(RichText::new(t("conn-edit-avanzado")).color(theme::subtext()))
-        .id_salt("conn-advanced")
-        .open(Some(form.advanced_open))
-        .show(ui, |ui| {
-            ui.add_space(theme::space::ROW);
-            crate::ui::kit::form_row(ui, t("conn-edit-servidor-de-salto"), |ui| {
-                let current = form
-                    .jump
-                    .and_then(|id| connections.iter().find(|c| c.id == Some(id)))
-                    .map_or(t("conn-edit-ninguno").to_string(), |c| c.name.clone());
-                crate::ui::kit::select(ui, "jump", ui.available_width(), current, |options| {
-                    options.value(&mut form.jump, None, t("conn-edit-ninguno"));
-                    for other in connections.iter().filter(|c| c.id != form.id) {
-                        options.value(&mut form.jump, other.id, other.name.as_str());
-                    }
-                });
-            });
-            if !ssh {
-                return;
-            }
-            ui.add_space(theme::space::ROW);
-            crate::ui::kit::form_row(ui, t("conn-edit-comando-inicial"), |ui| {
-                let width = ui.available_width();
-                ui.add_sized(
-                    [width, theme::height::FIELD],
-                    TextEdit::singleline(&mut form.init_command)
-                        .hint_text(t("conn-edit-opcional-se-ejecuta-al-abrir-2"))
-                        .align(egui::Align2::LEFT_CENTER),
-                );
-            });
-            ui.add_space(theme::space::GROUP);
-            ui.label(RichText::new(t("conn-edit-tuneles-se-activan-al-conectar")).small().color(theme::subtext()));
-            let mut remove = None;
-            form.errors.forwards.resize(form.forwards.len(), None);
-            for (index, row) in form.forwards.iter_mut().enumerate() {
-                ui.horizontal(|ui| {
-                    ui.spacing_mut().item_spacing.x = 6.0;
-                    let kind_text = match row.kind {
-                        ForwardKind::Local => t("conn-edit-local-l"),
-                        ForwardKind::Remote => t("conn-edit-remoto-r"),
-                        ForwardKind::Dynamic => t("conn-edit-socks-d"),
-                    };
-                    crate::ui::kit::select(ui, ("fwd-kind", index), 92.0, kind_text, |options| {
-                        options.value(&mut row.kind, ForwardKind::Local, t("conn-edit-local-l"));
-                        options.value(&mut row.kind, ForwardKind::Remote, t("conn-edit-remoto-r"));
-                        options.value(&mut row.kind, ForwardKind::Dynamic, t("conn-edit-socks-d"));
-                    });
-                    let broken = form.errors.forwards[index].is_some();
-                    ui.scope(|ui| {
-                        if broken {
-                            let stroke = egui::Stroke::new(theme::stroke::MEDIUM, theme::red());
-                            let widgets = &mut ui.visuals_mut().widgets;
-                            widgets.inactive.bg_stroke = stroke;
-                            widgets.hovered.bg_stroke = stroke;
-                        }
-                        ui.add(TextEdit::singleline(&mut row.bind_host).desired_width(86.0).hint_text(t("hint-listen")));
-                        ui.add(TextEdit::singleline(&mut row.bind_port).desired_width(54.0).hint_text(t("hint-port")));
-                        if row.kind == ForwardKind::Dynamic {
-                            ui.label(RichText::new(t("conn-edit-proxy-socks5")).small().color(theme::subtext()));
-                        } else {
-                            ui.label("→");
-                            ui.add(TextEdit::singleline(&mut row.dest_host).desired_width(86.0).hint_text(t("hint-destination")));
-                            ui.add(TextEdit::singleline(&mut row.dest_port).desired_width(54.0).hint_text(t("hint-port")));
-                        }
-                    });
-                    if ui.add(egui::Button::new(crate::ui::icons::X).frame(false)).on_hover_text(t("conn-edit-quitar-tunel")).clicked() {
-                        remove = Some(index);
-                    }
-                });
-                if let Some(message) = &form.errors.forwards[index] {
-                    let line = ui.label(RichText::new(message.as_str()).small().color(theme::red()));
-                    if crate::ui::kit::take_reveal_error() {
-                        line.scroll_to_me(Some(egui::Align::Center));
-                    }
-                } else if row.listens_on_network() {
-                    ui.label(RichText::new(t("conn-edit-escucha-fuera-de-este-equipo")).small().color(theme::identity(1)));
+    let shown = CollapsingHeader::new(RichText::new(t("conn-edit-avanzado")).color(theme::subtext())).id_salt("conn-advanced").open(Some(form.advanced_open)).show(ui, |ui| {
+        ui.add_space(theme::space::ROW);
+        crate::ui::kit::form_row(ui, t("conn-edit-servidor-de-salto"), |ui| {
+            let current = form.jump.and_then(|id| connections.iter().find(|c| c.id == Some(id))).map_or(t("conn-edit-ninguno").to_string(), |c| c.name.clone());
+            crate::ui::kit::select(ui, "jump", ui.available_width(), current, |options| {
+                options.value(&mut form.jump, None, t("conn-edit-ninguno"));
+                for other in connections.iter().filter(|c| c.id != form.id) {
+                    options.value(&mut form.jump, other.id, other.name.as_str());
                 }
-            }
-            if let Some(index) = remove {
-                form.forwards.remove(index);
-                form.errors.forwards.remove(index);
-            }
-            if crate::ui::kit::button_with(ui, egui::Button::new(t("conn-edit-anadir-tunel")), crate::ui::kit::Variant::Secondary).clicked() {
-                form.forwards.push(ForwardRow::new());
-                form.errors.forwards.push(None);
-            }
-            ui.label(
-                RichText::new(t("conn-edit-l-este-equipo-escucha-y"))
-                    .small()
-                    .color(theme::subtext()),
+            });
+        });
+        if !ssh {
+            return;
+        }
+        ui.add_space(theme::space::ROW);
+        crate::ui::kit::form_row(ui, t("conn-edit-comando-inicial"), |ui| {
+            let width = ui.available_width();
+            ui.add_sized(
+                [width, theme::height::FIELD],
+                TextEdit::singleline(&mut form.init_command).hint_text(t("conn-edit-opcional-se-ejecuta-al-abrir-2")).align(egui::Align2::LEFT_CENTER),
             );
         });
+        ui.add_space(theme::space::GROUP);
+        ui.label(RichText::new(t("conn-edit-tuneles-se-activan-al-conectar")).small().color(theme::subtext()));
+        let mut remove = None;
+        form.errors.forwards.resize(form.forwards.len(), None);
+        for (index, row) in form.forwards.iter_mut().enumerate() {
+            ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing.x = 6.0;
+                let kind_text = match row.kind {
+                    ForwardKind::Local => t("conn-edit-local-l"),
+                    ForwardKind::Remote => t("conn-edit-remoto-r"),
+                    ForwardKind::Dynamic => t("conn-edit-socks-d"),
+                };
+                crate::ui::kit::select(ui, ("fwd-kind", index), 92.0, kind_text, |options| {
+                    options.value(&mut row.kind, ForwardKind::Local, t("conn-edit-local-l"));
+                    options.value(&mut row.kind, ForwardKind::Remote, t("conn-edit-remoto-r"));
+                    options.value(&mut row.kind, ForwardKind::Dynamic, t("conn-edit-socks-d"));
+                });
+                let broken = form.errors.forwards[index].is_some();
+                ui.scope(|ui| {
+                    if broken {
+                        let stroke = egui::Stroke::new(theme::stroke::MEDIUM, theme::red());
+                        let widgets = &mut ui.visuals_mut().widgets;
+                        widgets.inactive.bg_stroke = stroke;
+                        widgets.hovered.bg_stroke = stroke;
+                    }
+                    ui.add(TextEdit::singleline(&mut row.bind_host).desired_width(86.0).hint_text(t("hint-listen")));
+                    ui.add(TextEdit::singleline(&mut row.bind_port).desired_width(54.0).hint_text(t("hint-port")));
+                    if row.kind == ForwardKind::Dynamic {
+                        ui.label(RichText::new(t("conn-edit-proxy-socks5")).small().color(theme::subtext()));
+                    } else {
+                        ui.label("→");
+                        ui.add(TextEdit::singleline(&mut row.dest_host).desired_width(86.0).hint_text(t("hint-destination")));
+                        ui.add(TextEdit::singleline(&mut row.dest_port).desired_width(54.0).hint_text(t("hint-port")));
+                    }
+                });
+                if ui.add(egui::Button::new(crate::ui::icons::X).frame(false)).on_hover_text(t("conn-edit-quitar-tunel")).clicked() {
+                    remove = Some(index);
+                }
+            });
+            if let Some(message) = &form.errors.forwards[index] {
+                let line = ui.label(RichText::new(message.as_str()).small().color(theme::red()));
+                if crate::ui::kit::take_reveal_error() {
+                    line.scroll_to_me(Some(egui::Align::Center));
+                }
+            } else if row.listens_on_network() {
+                ui.label(RichText::new(t("conn-edit-escucha-fuera-de-este-equipo")).small().color(theme::identity(1)));
+            }
+        }
+        if let Some(index) = remove {
+            form.forwards.remove(index);
+            form.errors.forwards.remove(index);
+        }
+        if crate::ui::kit::button_with(ui, egui::Button::new(t("conn-edit-anadir-tunel")), crate::ui::kit::Variant::Secondary).clicked() {
+            form.forwards.push(ForwardRow::new());
+            form.errors.forwards.push(None);
+        }
+        ui.label(RichText::new(t("conn-edit-l-este-equipo-escucha-y")).small().color(theme::subtext()));
+    });
     if shown.header_response.on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
         form.advanced_open = !form.advanced_open;
     }

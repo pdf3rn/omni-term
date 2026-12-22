@@ -241,11 +241,7 @@ pub fn migrate(from: &dyn SecretStore, to: &dyn SecretStore, accounts: &[String]
 impl Secrets {
     pub fn select(store: Arc<Mutex<Store>>) -> Self {
         let forced = matches!(store.lock().unwrap().meta(FORCE_MASTER_KEY), Ok(Some(v)) if v == b"1");
-        if !forced && KeyringStore::probe() {
-            Secrets::Keyring(KeyringStore)
-        } else {
-            Secrets::Master(Arc::new(MasterKeyStore::new(store)))
-        }
+        if !forced && KeyringStore::probe() { Secrets::Keyring(KeyringStore) } else { Secrets::Master(Arc::new(MasterKeyStore::new(store))) }
     }
 
     pub fn master(&self) -> Option<&Arc<MasterKeyStore>> {
@@ -311,9 +307,7 @@ fn seal(key: &[u8; 32], account: &str, plain: &[u8]) -> Result<(Vec<u8>, Vec<u8>
     let mut nonce = [0u8; NONCE_LEN];
     fill_random(&mut nonce)?;
     let cipher = XChaCha20Poly1305::new(key.into());
-    let ciphertext = cipher
-        .encrypt(&XNonce::from(nonce), Payload { msg: plain, aad: account.as_bytes() })
-        .map_err(|_| SecretError::Other(anyhow::anyhow!("fallo al cifrar")))?;
+    let ciphertext = cipher.encrypt(&XNonce::from(nonce), Payload { msg: plain, aad: account.as_bytes() }).map_err(|_| SecretError::Other(anyhow::anyhow!("fallo al cifrar")))?;
     Ok((nonce.to_vec(), ciphertext))
 }
 

@@ -5,7 +5,7 @@ use std::time::Instant;
 
 use eframe::egui::{Id, LayerId, Order};
 
-use super::pane_drag::{preview, zone, Zone};
+use super::pane_drag::{Zone, preview, zone};
 use super::*;
 
 /// Tiempo sobre otra pestaña antes de que se active para soltar en sus paneles.
@@ -66,7 +66,11 @@ impl App {
     /// Si el contenido de la pestaña `tab` se puede meter en `other`: los dos son terminales del mismo tipo.
     fn tab_accepts(&self, tab: u64, other: u64) -> bool {
         let (Some(a), Some(b)) = (self.tabs.iter().find(|t| t.id == tab), self.tabs.iter().find(|t| t.id == other)) else { return false };
-        tab != other && matches!(a.kind, TabKind::Local | TabKind::Connection(_)) && a.kind == b.kind && matches!(a.body, Body::Terminal { .. }) && matches!(b.body, Body::Terminal { .. })
+        tab != other
+            && matches!(a.kind, TabKind::Local | TabKind::Connection(_))
+            && a.kind == b.kind
+            && matches!(a.body, Body::Terminal { .. })
+            && matches!(b.body, Body::Terminal { .. })
     }
 
     pub(super) fn start_tab_drag(&mut self, tab: u64, origin: Pos2) {
@@ -164,7 +168,13 @@ impl App {
             }
             Some((_, rect)) => {
                 ctx.set_cursor_icon(egui::CursorIcon::Grabbing);
-                painter.rect(rect, CornerRadius::same(theme::radius::SMALL), theme::accent().gamma_multiply(0.22), Stroke::new(theme::stroke::MEDIUM, theme::accent()), egui::StrokeKind::Inside);
+                painter.rect(
+                    rect,
+                    CornerRadius::same(theme::radius::SMALL),
+                    theme::accent().gamma_multiply(0.22),
+                    Stroke::new(theme::stroke::MEDIUM, theme::accent()),
+                    egui::StrokeKind::Inside,
+                );
             }
             None => ctx.set_cursor_icon(egui::CursorIcon::Grabbing),
         }

@@ -1,18 +1,13 @@
 //! Comandos de la app y paleta de comandos.
 
-use crate::i18n::t;
 use super::*;
+use crate::i18n::t;
 
 impl App {
     pub(super) fn palette_items(&self) -> Vec<palette::Item> {
         let mut items = Vec::new();
         for connection in &self.connections {
-            items.push(palette::Item {
-                title: connection.name.clone(),
-                detail: connection.target(),
-                kind: t("commands-conexion"),
-                target: Target::Connect(connection.clone()),
-            });
+            items.push(palette::Item { title: connection.name.clone(), detail: connection.target(), kind: t("commands-conexion"), target: Target::Connect(connection.clone()) });
         }
         for snippet in &self.snippets {
             let first = snippet.body.lines().find(|l| !l.trim().is_empty()).unwrap_or("");
@@ -123,9 +118,10 @@ impl App {
             }
             Command::Files => {
                 if let Some(TabKind::Connection(id)) = self.tabs.get(self.active).map(|t| t.kind)
-                    && let Some(connection) = self.connections.iter().find(|c| c.id == Some(id)).cloned() {
-                        self.begin_open(connection, None, Purpose::Explorer(None, None));
-                    }
+                    && let Some(connection) = self.connections.iter().find(|c| c.id == Some(id)).cloned()
+                {
+                    self.begin_open(connection, None, Purpose::Explorer(None, None));
+                }
             }
         }
     }

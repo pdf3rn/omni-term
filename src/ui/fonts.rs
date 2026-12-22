@@ -24,11 +24,7 @@ pub fn preload() {
 pub fn monospace_families() -> &'static [String] {
     static FAMILIES: OnceLock<Vec<String>> = OnceLock::new();
     FAMILIES.get_or_init(|| {
-        let mut names: Vec<String> = database()
-            .faces()
-            .filter(|face| face.monospaced)
-            .filter_map(|face| face.families.first().map(|(name, _)| name.clone()))
-            .collect();
+        let mut names: Vec<String> = database().faces().filter(|face| face.monospaced).filter_map(|face| face.families.first().map(|(name, _)| name.clone())).collect();
         names.sort_by_key(|n| n.to_lowercase());
         names.dedup();
         names
@@ -53,9 +49,7 @@ pub fn load_family(name: &str) -> Result<[Face; 4], String> {
     let regular = find(Weight::NORMAL, Style::Normal).ok_or_else(|| crate::tf!("fonts-not-found", "name" => name.to_string()))?;
     let bold = find(Weight::BOLD, Style::Normal).unwrap_or_else(|| Face { data: regular.data.clone(), index: regular.index });
     let italic = find(Weight::NORMAL, Style::Italic).or_else(|| find(Weight::NORMAL, Style::Oblique)).unwrap_or_else(|| Face { data: regular.data.clone(), index: regular.index });
-    let bold_italic = find(Weight::BOLD, Style::Italic)
-        .or_else(|| find(Weight::BOLD, Style::Oblique))
-        .unwrap_or_else(|| Face { data: bold.data.clone(), index: bold.index });
+    let bold_italic = find(Weight::BOLD, Style::Italic).or_else(|| find(Weight::BOLD, Style::Oblique)).unwrap_or_else(|| Face { data: bold.data.clone(), index: bold.index });
     Ok([regular, bold, italic, bold_italic])
 }
 

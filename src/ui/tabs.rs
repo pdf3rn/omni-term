@@ -1,7 +1,7 @@
 //! Pestañas: su estado, la barra de pestañas y el menú de «+».
 
-use crate::i18n::t;
 use super::*;
+use crate::i18n::t;
 
 pub(super) enum Body {
     Terminal {
@@ -231,13 +231,8 @@ pub(super) struct TabOutcome {
 pub(super) fn plus_menu(ui: &mut egui::Ui, recents: &[Connection], selected: &mut usize, choice: &mut Option<PlusChoice>) {
     ui.set_width(310.0);
     let rows = recents.len() + 3;
-    let (down, up, enter) = ui.ctx().input_mut(|i| {
-        (
-            i.consume_key(Modifiers::NONE, Key::ArrowDown),
-            i.consume_key(Modifiers::NONE, Key::ArrowUp),
-            i.consume_key(Modifiers::NONE, Key::Enter),
-        )
-    });
+    let (down, up, enter) =
+        ui.ctx().input_mut(|i| (i.consume_key(Modifiers::NONE, Key::ArrowDown), i.consume_key(Modifiers::NONE, Key::ArrowUp), i.consume_key(Modifiers::NONE, Key::Enter)));
     if down {
         *selected = (*selected + 1) % rows;
     }
@@ -264,7 +259,13 @@ pub(super) fn plus_menu(ui: &mut egui::Ui, recents: &[Connection], selected: &mu
     let (rect, clicked) = row(ui, 0, selected);
     ui.painter().text(rect.min + Vec2::new(20.0, 20.0), Align2::CENTER_CENTER, icons::TERMINAL, FontId::proportional(theme::size::ICON_LG), theme::text());
     ui.painter().text(rect.min + Vec2::new(42.0, 13.0), Align2::LEFT_CENTER, t("sessions-terminal-local"), FontId::new(theme::size::BODY, strong_family()), theme::text());
-    ui.painter().text(rect.min + Vec2::new(42.0, 29.0), Align2::LEFT_CENTER, t("explorer-este-equipo"), FontId::new(theme::size::SMALL, FontFamily::Proportional), theme::subtext());
+    ui.painter().text(
+        rect.min + Vec2::new(42.0, 29.0),
+        Align2::LEFT_CENTER,
+        t("explorer-este-equipo"),
+        FontId::new(theme::size::SMALL, FontFamily::Proportional),
+        theme::subtext(),
+    );
     if clicked {
         picked = Some(0);
     }
@@ -283,13 +284,7 @@ pub(super) fn plus_menu(ui: &mut egui::Ui, recents: &[Connection], selected: &mu
         let initial = connection.name.chars().next().map(|c| c.to_uppercase().to_string()).unwrap_or_default();
         ui.painter().text(badge.center(), Align2::CENTER_CENTER, initial, FontId::new(theme::size::BODY, strong_family()), ink);
         ui.painter().text(rect.min + Vec2::new(44.0, 13.0), Align2::LEFT_CENTER, &connection.name, FontId::new(theme::size::BODY, strong_family()), theme::text());
-        ui.painter().text(
-            rect.min + Vec2::new(44.0, 29.0),
-            Align2::LEFT_CENTER,
-            connection.target(),
-            FontId::new(theme::size::SMALL, FontFamily::Proportional),
-            theme::subtext(),
-        );
+        ui.painter().text(rect.min + Vec2::new(44.0, 29.0), Align2::LEFT_CENTER, connection.target(), FontId::new(theme::size::SMALL, FontFamily::Proportional), theme::subtext());
         let files_slot = Rect::from_center_size(Pos2::new(rect.max.x - 20.0, rect.center().y), Vec2::splat(26.0));
         let files_response = crate::ui::kit::IconButton::new(icons::FOLDER).color(theme::subtext()).show_at(ui, files_slot, ("plus-files", index));
         if files_response.on_hover_text(t("tabs-abrir-el-explorador-de-archivos")).clicked() {
@@ -311,7 +306,13 @@ pub(super) fn plus_menu(ui: &mut egui::Ui, recents: &[Connection], selected: &mu
     let (rect, clicked) = row(ui, index, selected);
     ui.painter().text(rect.min + Vec2::new(20.0, 20.0), Align2::CENTER_CENTER, icons::SEARCH, FontId::proportional(theme::size::ICON), theme::subtext());
     ui.painter().text(rect.min + Vec2::new(42.0, 20.0), Align2::LEFT_CENTER, t("tabs-ver-todas"), FontId::new(theme::size::BODY, FontFamily::Proportional), theme::text());
-    ui.painter().text(rect.max - Vec2::new(10.0, 20.0), Align2::RIGHT_CENTER, shortcuts::label("Ctrl+Shift+P"), FontId::new(theme::size::SMALL, FontFamily::Proportional), theme::subtext());
+    ui.painter().text(
+        rect.max - Vec2::new(10.0, 20.0),
+        Align2::RIGHT_CENTER,
+        shortcuts::label("Ctrl+Shift+P"),
+        FontId::new(theme::size::SMALL, FontFamily::Proportional),
+        theme::subtext(),
+    );
     if clicked {
         picked = Some(index);
     }
@@ -419,56 +420,73 @@ impl App {
                         .auto_shrink([true, false])
                         .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden)
                         .show(ui, |ui| {
-                    // La rueda del ratón sobre las pestañas las desplaza de lado.
-                    if ui.rect_contains_pointer(ui.clip_rect()) {
-                        let delta = ui.input(|i| i.smooth_scroll_delta.y);
-                        if delta != 0.0 {
-                            ui.scroll_with_delta(Vec2::new(delta, 0.0));
-                        }
-                    }
-                    ui.horizontal(|ui| {
-                    ui.spacing_mut().item_spacing.x = 2.0;
-                    for (i, (title, identity, attention, insecure)) in tab_labels.iter().enumerate() {
-                        if let Some((index, text, focus)) = renaming.as_mut().filter(|(index, _, _)| *index == i) {
-                            let _ = index;
-                            let field = ui.add_sized([150.0, TAB_HEIGHT - 8.0], egui::TextEdit::singleline(text).hint_text(t("tabs-nombre-de-la-pestana")));
-                            if std::mem::take(focus) {
-                                field.request_focus();
+                            // La rueda del ratón sobre las pestañas las desplaza de lado.
+                            if ui.rect_contains_pointer(ui.clip_rect()) {
+                                let delta = ui.input(|i| i.smooth_scroll_delta.y);
+                                if delta != 0.0 {
+                                    ui.scroll_with_delta(Vec2::new(delta, 0.0));
+                                }
                             }
-                            // Se consumen para que el terminal, que recupera el foco, no reciba Enter ni Esc.
-                            let enter = field.has_focus() && ui.input_mut(|input| input.consume_key(Modifiers::NONE, Key::Enter));
-                            let escape = field.has_focus() && ui.input_mut(|input| input.consume_key(Modifiers::NONE, Key::Escape));
-                            if escape {
-                                rename_done = Some((i, None));
-                            } else if enter || field.lost_focus() {
-                                rename_done = Some((i, Some(text.trim().to_string())));
-                            }
-                            tab_rects.push(field.rect);
-                            continue;
-                        }
-                        let can_duplicate = !matches!(self.tabs[i].kind, TabKind::Explorer(_) | TabKind::Settings | TabKind::Containers);
-                        let can_rename = self.tabs[i].kind != TabKind::Settings;
-                        // El id del widget sigue a la pestaña, no a su posición: así el arrastre no se confunde al reordenar.
-                        let outcome = ui.push_id(self.tabs[i].id, |ui| tab(ui, title, i == self.active, i, *identity, *attention, *insecure, self.tabs.len(), can_duplicate, can_rename, tab_cap, &mut tab_menu)).inner;
-                        tab_rects.push(outcome.rect);
-                        if i == self.active && self.tabs.get(i).is_some_and(|t| t.id != self.tab_strip_seen) {
-                            ui.scroll_to_rect(outcome.rect.expand2(Vec2::new(24.0, 0.0)), None);
-                            strip_scrolled_to = self.tabs.get(i).map(|t| t.id);
-                        }
-                        if outcome.clicked {
-                            activate = Some(i);
-                        }
-                        if outcome.closed {
-                            close = Some(i);
-                        }
-                        if outcome.drag_started {
-                            drag_start = self.tabs.get(i).map(|t| t.id).zip(ctx.input(|input| input.pointer.press_origin()));
-                        }
-                        if outcome.rename {
-                            tab_menu = Some((i, TabAction::Rename));
-                        }
-                    }
-                    });
+                            ui.horizontal(|ui| {
+                                ui.spacing_mut().item_spacing.x = 2.0;
+                                for (i, (title, identity, attention, insecure)) in tab_labels.iter().enumerate() {
+                                    if let Some((index, text, focus)) = renaming.as_mut().filter(|(index, _, _)| *index == i) {
+                                        let _ = index;
+                                        let field = ui.add_sized([150.0, TAB_HEIGHT - 8.0], egui::TextEdit::singleline(text).hint_text(t("tabs-nombre-de-la-pestana")));
+                                        if std::mem::take(focus) {
+                                            field.request_focus();
+                                        }
+                                        // Se consumen para que el terminal, que recupera el foco, no reciba Enter ni Esc.
+                                        let enter = field.has_focus() && ui.input_mut(|input| input.consume_key(Modifiers::NONE, Key::Enter));
+                                        let escape = field.has_focus() && ui.input_mut(|input| input.consume_key(Modifiers::NONE, Key::Escape));
+                                        if escape {
+                                            rename_done = Some((i, None));
+                                        } else if enter || field.lost_focus() {
+                                            rename_done = Some((i, Some(text.trim().to_string())));
+                                        }
+                                        tab_rects.push(field.rect);
+                                        continue;
+                                    }
+                                    let can_duplicate = !matches!(self.tabs[i].kind, TabKind::Explorer(_) | TabKind::Settings | TabKind::Containers);
+                                    let can_rename = self.tabs[i].kind != TabKind::Settings;
+                                    // El id del widget sigue a la pestaña, no a su posición: así el arrastre no se confunde al reordenar.
+                                    let outcome = ui
+                                        .push_id(self.tabs[i].id, |ui| {
+                                            tab(
+                                                ui,
+                                                title,
+                                                i == self.active,
+                                                i,
+                                                *identity,
+                                                *attention,
+                                                *insecure,
+                                                self.tabs.len(),
+                                                can_duplicate,
+                                                can_rename,
+                                                tab_cap,
+                                                &mut tab_menu,
+                                            )
+                                        })
+                                        .inner;
+                                    tab_rects.push(outcome.rect);
+                                    if i == self.active && self.tabs.get(i).is_some_and(|t| t.id != self.tab_strip_seen) {
+                                        ui.scroll_to_rect(outcome.rect.expand2(Vec2::new(24.0, 0.0)), None);
+                                        strip_scrolled_to = self.tabs.get(i).map(|t| t.id);
+                                    }
+                                    if outcome.clicked {
+                                        activate = Some(i);
+                                    }
+                                    if outcome.closed {
+                                        close = Some(i);
+                                    }
+                                    if outcome.drag_started {
+                                        drag_start = self.tabs.get(i).map(|t| t.id).zip(ctx.input(|input| input.pointer.press_origin()));
+                                    }
+                                    if outcome.rename {
+                                        tab_menu = Some((i, TabAction::Rename));
+                                    }
+                                }
+                            });
                         });
                     ui.add_space(theme::space::S);
                     let plus = crate::ui::kit::icon_button(ui, icons::PLUS, theme::size::ICON, theme::text());
@@ -500,7 +518,14 @@ impl App {
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         ui.spacing_mut().item_spacing.x = 4.0;
                         // Con la barra de título integrada el engranaje ya está en ella; con la del sistema va aquí, arriba a la derecha.
-                        if self.settings.system_titlebar && crate::ui::kit::IconButton::new(icons::GEAR).size(theme::size::ICON_LG).color(theme::subtext()).show(ui).on_hover_text(shortcuts::label(t("tabs-ajustes-ctrl"))).clicked() {
+                        if self.settings.system_titlebar
+                            && crate::ui::kit::IconButton::new(icons::GEAR)
+                                .size(theme::size::ICON_LG)
+                                .color(theme::subtext())
+                                .show(ui)
+                                .on_hover_text(shortcuts::label(t("tabs-ajustes-ctrl")))
+                                .clicked()
+                        {
                             open_settings_button = true;
                         }
                         if self.tabs.get(self.active).is_some_and(|t| matches!(t.body, Body::Terminal { .. })) {
@@ -532,36 +557,41 @@ impl App {
                             }
                         }
                         if let Some(TabKind::Connection(id)) = self.tabs.get(self.active).map(|t| t.kind)
-                            && self.active_has_explorer() && crate::ui::kit::icon_button(ui, icons::FOLDER, theme::size::ICON_LG, theme::subtext()).on_hover_text(t("tabs-abrir-el-explorador-de-archivos-2")).clicked() {
-                                files_tab = Some(id);
-                            }
+                            && self.active_has_explorer()
+                            && crate::ui::kit::icon_button(ui, icons::FOLDER, theme::size::ICON_LG, theme::subtext())
+                                .on_hover_text(t("tabs-abrir-el-explorador-de-archivos-2"))
+                                .clicked()
+                        {
+                            files_tab = Some(id);
+                        }
                         if let Some(session) = self.tabs.get(self.active).and_then(|t| t.pane()).map(|p| &p.session).filter(|s| s.serial_status().is_some())
-                            && let Some(status) = session.serial_status() {
-                                let menu = ui.menu_button(RichText::new(format!("{} {}", status.baud, t("conn-edit-baud-unit"))).small().color(theme::subtext()), |ui| {
-                                    ui.menu_button(t("conn-edit-velocidad"), |ui| {
-                                        for rate in store::BAUD_RATES {
-                                            if ui.selectable_label(rate == status.baud, rate.to_string()).clicked() {
-                                                session.control(term::Control::Baud(rate));
-                                                ui.close();
-                                            }
+                            && let Some(status) = session.serial_status()
+                        {
+                            let menu = ui.menu_button(RichText::new(format!("{} {}", status.baud, t("conn-edit-baud-unit"))).small().color(theme::subtext()), |ui| {
+                                ui.menu_button(t("conn-edit-velocidad"), |ui| {
+                                    for rate in store::BAUD_RATES {
+                                        if ui.selectable_label(rate == status.baud, rate.to_string()).clicked() {
+                                            session.control(term::Control::Baud(rate));
+                                            ui.close();
                                         }
-                                    });
-                                    if ui.button(t("tabs-enviar-break")).clicked() {
-                                        session.control(term::Control::Break);
-                                        ui.close();
-                                    }
-                                    ui.separator();
-                                    let mut dtr = status.dtr;
-                                    if crate::ui::kit::switch_labeled(ui, &mut dtr, t("tabs-dtr")).clicked() {
-                                        session.control(term::Control::Dtr(dtr));
-                                    }
-                                    let mut rts = status.rts;
-                                    if crate::ui::kit::switch_labeled(ui, &mut rts, t("tabs-rts")).clicked() {
-                                        session.control(term::Control::Rts(rts));
                                     }
                                 });
-                                menu.response.on_hover_text(t("tabs-ajustes-del-puerto-serie"));
-                            }
+                                if ui.button(t("tabs-enviar-break")).clicked() {
+                                    session.control(term::Control::Break);
+                                    ui.close();
+                                }
+                                ui.separator();
+                                let mut dtr = status.dtr;
+                                if crate::ui::kit::switch_labeled(ui, &mut dtr, t("tabs-dtr")).clicked() {
+                                    session.control(term::Control::Dtr(dtr));
+                                }
+                                let mut rts = status.rts;
+                                if crate::ui::kit::switch_labeled(ui, &mut rts, t("tabs-rts")).clicked() {
+                                    session.control(term::Control::Rts(rts));
+                                }
+                            });
+                            menu.response.on_hover_text(t("tabs-ajustes-del-puerto-serie"));
+                        }
                     });
                 });
             });
@@ -639,12 +669,14 @@ impl App {
             self.run_command(command);
         }
         if let Some(id) = files_tab
-            && let Some(connection) = self.connections.iter().find(|c| c.id == Some(id)).cloned() {
-                self.begin_open(connection, None, Purpose::Explorer(None, None));
-            }
+            && let Some(connection) = self.connections.iter().find(|c| c.id == Some(id)).cloned()
+        {
+            self.begin_open(connection, None, Purpose::Explorer(None, None));
+        }
         if let Some(i) = close
-            && let Some(id) = self.tabs.get(i).map(|t| t.id) {
-                self.request_close(CloseAction::Tab(id));
-            }
+            && let Some(id) = self.tabs.get(i).map(|t| t.id)
+        {
+            self.request_close(CloseAction::Tab(id));
+        }
     }
 }

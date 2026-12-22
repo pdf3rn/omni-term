@@ -24,11 +24,7 @@ pub struct Entry {
 
 /// Une rutas POSIX (SFTP siempre usa `/` en el cable).
 pub fn join(dir: &str, name: &str) -> String {
-    if dir.ends_with('/') {
-        format!("{dir}{name}")
-    } else {
-        format!("{dir}/{name}")
-    }
+    if dir.ends_with('/') { format!("{dir}{name}") } else { format!("{dir}/{name}") }
 }
 
 pub fn parent(path: &str) -> String {
@@ -87,16 +83,7 @@ pub async fn connect(
     wake: Arc<dyn Fn() + Send + Sync>,
     known_hosts: std::path::PathBuf,
 ) -> anyhow::Result<Sftp> {
-    let handle = ssh::establish(
-        connection,
-        credentials,
-        events,
-        wake,
-        known_hosts,
-        Arc::new(Mutex::new(Vec::new())),
-        ssh::new_tunnels(&[]),
-    )
-    .await?;
+    let handle = ssh::establish(connection, credentials, events, wake, known_hosts, Arc::new(Mutex::new(Vec::new())), ssh::new_tunnels(&[])).await?;
     let channel = handle.channel_open_session().await.context(t("err-ssh-open-channel"))?;
     channel.request_subsystem(true, "sftp").await.context(t("err-sftp-subsystem"))?;
     let session = SftpSession::new(channel.into_stream()).await.context("iniciando SFTP")?;
@@ -122,13 +109,7 @@ pub async fn list(sftp: &SftpSession, path: &str) -> anyhow::Result<Vec<Entry>> 
                 is_dir = target.is_dir();
             }
         }
-        entries.push(Entry {
-            name,
-            is_dir,
-            size: metadata.size.unwrap_or(0),
-            modified: metadata.mtime.map(u64::from),
-            permissions: metadata.permissions.map(|p| p & 0o7777),
-        });
+        entries.push(Entry { name, is_dir, size: metadata.size.unwrap_or(0), modified: metadata.mtime.map(u64::from), permissions: metadata.permissions.map(|p| p & 0o7777) });
     }
     sort_entries(&mut entries);
     Ok(entries)
@@ -282,9 +263,7 @@ mod tests {
             vars: String::new(),
         };
         let known_hosts = sshd.dir.join("known_hosts");
-        let client = runtime
-            .block_on(connect(&connection, &Credentials::default(), events, Arc::new(|| {}), known_hosts))
-            .expect("conexión SFTP");
+        let client = runtime.block_on(connect(&connection, &Credentials::default(), events, Arc::new(|| {}), known_hosts)).expect("conexión SFTP");
         let sftp = client.session.clone();
         let fs: Arc<dyn crate::files::remotefs::RemoteFs> = Arc::new(client);
 
@@ -400,16 +379,12 @@ mod tests {
             env: None,
             vars: String::new(),
         };
-        let credentials = Credentials {
-            jump: Some(Box::new(JumpHost { connection: connection(&jump, "salto"), credentials: Credentials::default() })),
-            ..Default::default()
-        };
+        let credentials = Credentials { jump: Some(Box::new(JumpHost { connection: connection(&jump, "salto"), credentials: Credentials::default() })), ..Default::default() };
         std::fs::create_dir_all(target.dir.join("datos")).unwrap();
         std::fs::write(target.dir.join("datos/hola.txt"), b"hola").unwrap();
 
-        let client = runtime
-            .block_on(connect(&connection(&target, "destino"), &credentials, events, Arc::new(|| {}), target.dir.join("known_hosts")))
-            .expect("conexión a través del salto");
+        let client =
+            runtime.block_on(connect(&connection(&target, "destino"), &credentials, events, Arc::new(|| {}), target.dir.join("known_hosts"))).expect("conexión a través del salto");
         let entries = runtime.block_on(list(&client.session, &target.dir.join("datos").to_string_lossy())).unwrap();
         assert_eq!(entries.iter().map(|e| e.name.as_str()).collect::<Vec<_>>(), ["hola.txt"]);
 

@@ -4,9 +4,9 @@
 use crate::i18n::t;
 use eframe::egui::{self, Align2, CornerRadius, Frame, Id, Key, Margin, Modifiers, RichText, ScrollArea, Sense, TextEdit, Vec2};
 
+use crate::data::store::{Connection, Snippet};
 use crate::ui::cursor::HandExt;
 use crate::ui::icons;
-use crate::data::store::{Connection, Snippet};
 use crate::ui::theme;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -181,9 +181,10 @@ impl Palette {
             outcome = Outcome::Close;
         }
         if (enter || alt_enter)
-            && let Some(index) = matches.get(self.selected) {
-                outcome = Outcome::Run(*index, alt_enter);
-            }
+            && let Some(index) = matches.get(self.selected)
+        {
+            outcome = Outcome::Run(*index, alt_enter);
+        }
         let passwords = matches!(self.mode, Mode::Passwords { .. });
 
         let id = Id::NULL.with("command-palette");

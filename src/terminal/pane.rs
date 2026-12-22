@@ -3,22 +3,19 @@ use alacritty_terminal::grid::{Dimensions, Scroll};
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
 
+use alacritty_terminal::Term;
 use alacritty_terminal::index::{Column, Line, Point, Side};
 use alacritty_terminal::selection::{Selection, SelectionType};
 use alacritty_terminal::term::cell::Flags;
-use alacritty_terminal::term::{point_to_viewport, viewport_to_point, TermMode};
+use alacritty_terminal::term::{TermMode, point_to_viewport, viewport_to_point};
 use alacritty_terminal::vte::ansi::CursorShape;
-use eframe::egui::{
-    self, Align2, Color32, CornerRadius, Event, EventFilter, FontFamily, FontId, Key, Pos2, Rect, Sense,
-    Stroke, StrokeKind, Vec2,
-};
-use alacritty_terminal::Term;
+use eframe::egui::{self, Align2, Color32, CornerRadius, Event, EventFilter, FontFamily, FontId, Key, Pos2, Rect, Sense, Stroke, StrokeKind, Vec2};
 
-use crate::ui::cursor::HandExt;
 use crate::terminal::keys;
 use crate::terminal::mouse::{self, Button as MouseButton, Kind as MouseKind, Mods as MouseMods};
 use crate::terminal::search;
 use crate::terminal::term::{Proxy, Session};
+use crate::ui::cursor::HandExt;
 use crate::ui::theme;
 
 pub const PADDING: f32 = 12.0;
@@ -174,7 +171,30 @@ pub struct Pane {
 
 impl Pane {
     pub fn new(session: Session, debug_keys: bool, id: u64) -> Self {
-        Self { id, request: None, session, debug_keys, input_enabled: true, held: None, last_cell: None, hover_cell: (0, 0), window_focused: true, search: None, link: None, epoch: Instant::now(), click_count: 0, scroll_remainder: 0.0, last_press: None, menu_link: None, selecting: false, anchor: None, extending: false, last_autoscroll: None, snippet_request: None, paste_request: None }
+        Self {
+            id,
+            request: None,
+            session,
+            debug_keys,
+            input_enabled: true,
+            held: None,
+            last_cell: None,
+            hover_cell: (0, 0),
+            window_focused: true,
+            search: None,
+            link: None,
+            epoch: Instant::now(),
+            click_count: 0,
+            scroll_remainder: 0.0,
+            last_press: None,
+            menu_link: None,
+            selecting: false,
+            anchor: None,
+            extending: false,
+            last_autoscroll: None,
+            snippet_request: None,
+            paste_request: None,
+        }
     }
 
     /// Escribe `text` como un pegado (con pegado entre corchetes si la aplicación lo pidió).
@@ -311,10 +331,7 @@ impl Pane {
             ui.memory_mut(|m| m.request_focus(id));
         }
         ui.memory_mut(|m| {
-            m.set_focus_lock_filter(
-                id,
-                EventFilter { tab: true, horizontal_arrows: true, vertical_arrows: true, escape: true },
-            );
+            m.set_focus_lock_filter(id, EventFilter { tab: true, horizontal_arrows: true, vertical_arrows: true, escape: true });
         });
         // Cursor de texto solo sobre el terminal; fuera, cada elemento pone el suyo.
         if response.hovered() {
@@ -375,15 +392,17 @@ impl Pane {
                 }
                 self.extending = shift && self.click_count == 1;
             }
-            if ui.input(|i| i.pointer.button_pressed(egui::PointerButton::Secondary)) && response.hovered()
-                && let Some(pos) = ui.input(|i| i.pointer.interact_pos()) {
-                    let (point, side) = to_point(pos, offset);
-                    let inside = term.selection.as_ref().and_then(|s| s.to_range(&term)).is_some_and(|range| range.contains(point));
-                    if !inside {
-                        let blank = matches!(term.grid()[point.line][point.column].c, ' ' | '\0');
-                        term.selection = (!blank).then(|| Selection::new(SelectionType::Semantic, point, side));
-                    }
+            if ui.input(|i| i.pointer.button_pressed(egui::PointerButton::Secondary))
+                && response.hovered()
+                && let Some(pos) = ui.input(|i| i.pointer.interact_pos())
+            {
+                let (point, side) = to_point(pos, offset);
+                let inside = term.selection.as_ref().and_then(|s| s.to_range(&term)).is_some_and(|range| range.contains(point));
+                if !inside {
+                    let blank = matches!(term.grid()[point.line][point.column].c, ' ' | '\0');
+                    term.selection = (!blank).then(|| Selection::new(SelectionType::Semantic, point, side));
                 }
+            }
             if press.is_some() {
                 self.selecting = true;
             }
@@ -436,9 +455,10 @@ impl Pane {
 
         if !reporting {
             if response.secondary_clicked()
-                && let Some(pos) = response.interact_pointer_pos() {
-                    self.menu_link = self.link_at(pos, area, (cell_w, cell_h), (cols, rows)).map(|l| l.url);
-                }
+                && let Some(pos) = response.interact_pointer_pos()
+            {
+                self.menu_link = self.link_at(pos, area, (cell_w, cell_h), (cols, rows)).map(|l| l.url);
+            }
             let selection = self.selection_text();
             let alt_screen = mode.contains(TermMode::ALT_SCREEN);
             response.context_menu(|ui| self.terminal_menu(ui, selection, alt_screen));
@@ -492,11 +512,12 @@ impl Pane {
         let hit = track.expand2(Vec2::new(4.0, 0.0));
         let response = ui.interact(hit, ui.scope_id().with(("scrollbar", self.id)), Sense::click_and_drag()).grab();
         if let Some(pos) = response.interact_pointer_pos()
-            && (response.dragged() || response.is_pointer_button_down_on()) {
-                let ratio = ((pos.y - track.min.y - thumb_len / 2.0) / travel).clamp(0.0, 1.0);
-                let target = ((1.0 - ratio) * history as f32).round() as i32;
-                self.session.term.lock().unwrap().scroll_display(Scroll::Delta(target - offset as i32));
-            }
+            && (response.dragged() || response.is_pointer_button_down_on())
+        {
+            let ratio = ((pos.y - track.min.y - thumb_len / 2.0) / travel).clamp(0.0, 1.0);
+            let target = ((1.0 - ratio) * history as f32).round() as i32;
+            self.session.term.lock().unwrap().scroll_display(Scroll::Delta(target - offset as i32));
+        }
         let active = response.hovered() || response.dragged();
         let color = if active { theme::subtext() } else { theme::selection() };
         let thumb = Rect::from_min_size(Pos2::new(track.min.x, thumb_top), Vec2::new(track.width(), thumb_len));
@@ -505,14 +526,7 @@ impl Pane {
 
     /// Abre la búsqueda, ya con `query` escrita.
     fn open_search(&mut self, query: String) {
-        self.search = Some(SearchState {
-            query,
-            searched: String::new(),
-            matches: Vec::new(),
-            current: 0,
-            last_run: Instant::now(),
-            focus: true,
-        });
+        self.search = Some(SearchState { query, searched: String::new(), matches: Vec::new(), current: 0, last_run: Instant::now(), focus: true });
     }
 
     /// Pega la selección primaria (botón central del ratón, solo Linux).
@@ -546,10 +560,11 @@ impl Pane {
             ui.separator();
         }
         if let Some(text) = &selection
-            && entry(ui, t("pane-copiar"), "Ctrl+Shift+C") {
-                ui.ctx().copy_text(text.clone());
-                ui.close();
-            }
+            && entry(ui, t("pane-copiar"), "Ctrl+Shift+C")
+        {
+            ui.ctx().copy_text(text.clone());
+            ui.close();
+        }
         if entry(ui, t("pane-pegar"), "Ctrl+Shift+V") {
             self.paste_clipboard();
             ui.close();
@@ -602,14 +617,7 @@ impl Pane {
     pub fn toggle_search(&mut self) {
         self.search = match self.search {
             Some(_) => None,
-            None => Some(SearchState {
-                query: String::new(),
-                searched: String::new(),
-                matches: Vec::new(),
-                current: 0,
-                last_run: Instant::now(),
-                focus: true,
-            }),
+            None => Some(SearchState { query: String::new(), searched: String::new(), matches: Vec::new(), current: 0, last_run: Instant::now(), focus: true }),
         };
     }
 
@@ -641,10 +649,9 @@ impl Pane {
         state.current = if changed { matches.len().saturating_sub(1) } else { state.current.min(matches.len().saturating_sub(1)) };
         let target = matches.get(state.current).map(|m| m.line);
         state.matches = matches;
-        if changed
-            && let Some(line) = target {
-                self.reveal(line);
-            }
+        if changed && let Some(line) = target {
+            self.reveal(line);
+        }
     }
 
     /// Desplaza el historial para que `line` quede visible.
@@ -689,42 +696,40 @@ impl Pane {
         let Some(state) = &mut self.search else { return };
         let mut close = false;
         let mut step: Option<bool> = None;
-        egui::Area::new(egui::Id::NULL.with(("search-bar", self.id)))
-            .pivot(Align2::RIGHT_TOP)
-            .fixed_pos(Pos2::new(area.max.x - 6.0, area.min.y + 4.0))
-            .show(ui.ctx(), |ui| {
-                egui::Frame::popup(ui.style()).inner_margin(egui::Margin::symmetric(10, 8)).show(ui, |ui| {
-                    ui.horizontal(|ui| {
-                        let field = ui.add(egui::TextEdit::singleline(&mut state.query).hint_text(t("view-buscar")).desired_width(190.0));
-                        if state.focus {
-                            field.request_focus();
-                            state.focus = false;
-                        }
-                        let count = if state.query.is_empty() {
-                            String::new()
-                        } else if state.matches.is_empty() {
-                            t("pane-sin-resultados").to_string()
-                        } else {
-                            format!("{} de {}", state.current + 1, state.matches.len())
-                        };
-                        ui.label(egui::RichText::new(count).small().color(theme::subtext()));
-                        let small = |ui: &mut egui::Ui, text: &str| crate::ui::kit::button_with(ui, egui::Button::new(egui::RichText::new(text).small()), crate::ui::kit::Variant::Ghost);
-                        if small(ui, t("pane-anterior")).clicked() {
-                            step = Some(false);
-                        }
-                        if small(ui, t("pane-siguiente")).clicked() {
-                            step = Some(true);
-                        }
-                        if small(ui, t("pane-cerrar")).clicked() {
-                            close = true;
-                        }
-                        if field.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter)) {
-                            step = Some(!ui.input(|i| i.modifiers.shift));
-                            field.request_focus();
-                        }
-                    });
+        egui::Area::new(egui::Id::NULL.with(("search-bar", self.id))).pivot(Align2::RIGHT_TOP).fixed_pos(Pos2::new(area.max.x - 6.0, area.min.y + 4.0)).show(ui.ctx(), |ui| {
+            egui::Frame::popup(ui.style()).inner_margin(egui::Margin::symmetric(10, 8)).show(ui, |ui| {
+                ui.horizontal(|ui| {
+                    let field = ui.add(egui::TextEdit::singleline(&mut state.query).hint_text(t("view-buscar")).desired_width(190.0));
+                    if state.focus {
+                        field.request_focus();
+                        state.focus = false;
+                    }
+                    let count = if state.query.is_empty() {
+                        String::new()
+                    } else if state.matches.is_empty() {
+                        t("pane-sin-resultados").to_string()
+                    } else {
+                        format!("{} de {}", state.current + 1, state.matches.len())
+                    };
+                    ui.label(egui::RichText::new(count).small().color(theme::subtext()));
+                    let small =
+                        |ui: &mut egui::Ui, text: &str| crate::ui::kit::button_with(ui, egui::Button::new(egui::RichText::new(text).small()), crate::ui::kit::Variant::Ghost);
+                    if small(ui, t("pane-anterior")).clicked() {
+                        step = Some(false);
+                    }
+                    if small(ui, t("pane-siguiente")).clicked() {
+                        step = Some(true);
+                    }
+                    if small(ui, t("pane-cerrar")).clicked() {
+                        close = true;
+                    }
+                    if field.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter)) {
+                        step = Some(!ui.input(|i| i.modifiers.shift));
+                        field.request_focus();
+                    }
                 });
             });
+        });
         if ui.input(|i| i.key_pressed(Key::Escape)) {
             close = true;
         }
@@ -952,9 +957,7 @@ impl Pane {
             let term = self.session.term.lock().unwrap();
             point_to_viewport(term.grid().display_offset(), term.grid().cursor.point)
         };
-        let cursor_rect = cursor.map_or(area, |vp| {
-            Rect::from_min_size(area.min + Vec2::new(vp.column.0 as f32 * cell_w, vp.line as f32 * cell_h), Vec2::new(cell_w, cell_h))
-        });
+        let cursor_rect = cursor.map_or(area, |vp| Rect::from_min_size(area.min + Vec2::new(vp.column.0 as f32 * cell_w, vp.line as f32 * cell_h), Vec2::new(cell_w, cell_h)));
         ui.ctx().output_mut(|o| {
             o.ime = Some(egui::output::IMEOutput { purpose: egui::IMEPurpose::Normal, rect: area, cursor_rect, should_interrupt_composition: false });
         });
@@ -967,16 +970,7 @@ impl Pane {
         }
     }
 
-    fn paint_grid(
-        &self,
-        ui: &egui::Ui,
-        area: Rect,
-        font: &FontId,
-        faces: [&FontId; 3],
-        cell_w: f32,
-        cell_h: f32,
-        highlights: &HashMap<i32, Vec<(usize, usize, bool)>>,
-    ) {
+    fn paint_grid(&self, ui: &egui::Ui, area: Rect, font: &FontId, faces: [&FontId; 3], cell_w: f32, cell_h: f32, highlights: &HashMap<i32, Vec<(usize, usize, bool)>>) {
         let ppp = ui.ctx().pixels_per_point();
         let painter = ui.painter_at(area.expand(PADDING));
         let term = self.session.term.lock().unwrap();
@@ -995,10 +989,7 @@ impl Pane {
         let cell_rect = |line: usize, col: usize, cols: usize| {
             let x0 = area.min.x + col as f32 * cell_w;
             let y0 = area.min.y + line as f32 * cell_h;
-            snap_rect(
-                Rect::from_min_max(Pos2::new(x0, y0), Pos2::new(x0 + cols as f32 * cell_w, y0 + cell_h)),
-                ppp,
-            )
+            snap_rect(Rect::from_min_max(Pos2::new(x0, y0), Pos2::new(x0 + cols as f32 * cell_w, y0 + cell_h)), ppp)
         };
 
         struct Glyph {
@@ -1035,9 +1026,8 @@ impl Pane {
             let selected = content.selection.is_some_and(|s| s.contains(indexed.point));
             let at_cursor = cursor_visible && shape == CursorShape::Block && indexed.point == cursor.point;
 
-            let found = highlights.get(&indexed.point.line.0).and_then(|ranges| {
-                ranges.iter().find(|(start, end, _)| (*start..*end).contains(&indexed.point.column.0)).map(|r| r.2)
-            });
+            let found =
+                highlights.get(&indexed.point.line.0).and_then(|ranges| ranges.iter().find(|(start, end, _)| (*start..*end).contains(&indexed.point.column.0)).map(|r| r.2));
 
             let fill = if at_cursor {
                 fg = theme::term_bg();
@@ -1104,11 +1094,7 @@ impl Pane {
             }
             if g.flags.contains(Flags::STRIKEOUT) {
                 let y = snap_f(rect.center().y, ppp);
-                painter.rect_filled(
-                    Rect::from_min_max(Pos2::new(rect.min.x, y), Pos2::new(rect.max.x, y + 1.0 / ppp)),
-                    CornerRadius::ZERO,
-                    g.fg,
-                );
+                painter.rect_filled(Rect::from_min_max(Pos2::new(rect.min.x, y), Pos2::new(rect.max.x, y + 1.0 / ppp)), CornerRadius::ZERO, g.fg);
             }
         }
 
@@ -1117,35 +1103,30 @@ impl Pane {
             if viewport_line >= 0 {
                 let rect = cell_rect(viewport_line as usize, link.start, link.end - link.start);
                 let y = rect.max.y - 1.0 / ppp;
-                painter.rect_filled(
-                    Rect::from_min_max(Pos2::new(rect.min.x, y - 1.0 / ppp), Pos2::new(rect.max.x, y + 1.0 / ppp)),
-                    CornerRadius::ZERO,
-                    theme::accent(),
-                );
+                painter.rect_filled(Rect::from_min_max(Pos2::new(rect.min.x, y - 1.0 / ppp), Pos2::new(rect.max.x, y + 1.0 / ppp)), CornerRadius::ZERO, theme::accent());
             }
         }
 
-        if cursor_visible && matches!(shape, CursorShape::Underline | CursorShape::Beam)
-            && let Some(vp) = point_to_viewport(offset, cursor.point) {
-                let rect = cell_rect(vp.line, vp.column.0, 1);
-                let thickness = (2.0 / ppp).max(rect.height() * 0.1);
-                let bar = if shape == CursorShape::Underline {
-                    Rect::from_min_max(Pos2::new(rect.min.x, rect.max.y - thickness), rect.max)
-                } else {
-                    Rect::from_min_max(rect.min, Pos2::new(rect.min.x + thickness, rect.max.y))
-                };
-                painter.rect_filled(bar, CornerRadius::ZERO, theme::term_cursor());
-            }
+        if cursor_visible
+            && matches!(shape, CursorShape::Underline | CursorShape::Beam)
+            && let Some(vp) = point_to_viewport(offset, cursor.point)
+        {
+            let rect = cell_rect(vp.line, vp.column.0, 1);
+            let thickness = (2.0 / ppp).max(rect.height() * 0.1);
+            let bar = if shape == CursorShape::Underline {
+                Rect::from_min_max(Pos2::new(rect.min.x, rect.max.y - thickness), rect.max)
+            } else {
+                Rect::from_min_max(rect.min, Pos2::new(rect.min.x + thickness, rect.max.y))
+            };
+            painter.rect_filled(bar, CornerRadius::ZERO, theme::term_cursor());
+        }
 
-        if cursor_visible && matches!(shape, CursorShape::HollowBlock)
-            && let Some(vp) = point_to_viewport(offset, cursor.point) {
-                painter.rect_stroke(
-                    cell_rect(vp.line, vp.column.0, 1),
-                    CornerRadius::ZERO,
-                    Stroke::new(theme::stroke::HAIRLINE, theme::term_cursor()),
-                    StrokeKind::Inside,
-                );
-            }
+        if cursor_visible
+            && matches!(shape, CursorShape::HollowBlock)
+            && let Some(vp) = point_to_viewport(offset, cursor.point)
+        {
+            painter.rect_stroke(cell_rect(vp.line, vp.column.0, 1), CornerRadius::ZERO, Stroke::new(theme::stroke::HAIRLINE, theme::term_cursor()), StrokeKind::Inside);
+        }
     }
 }
 
@@ -1203,11 +1184,7 @@ fn draw_cell_graphic(painter: &egui::Painter, rect: Rect, c: char, fg: Color32, 
             let v_half = weight(u.max(d)) / 2.0;
             let h_half = weight(l.max(r)) / 2.0;
             let seg = |x0: f32, y0: f32, x1: f32, y1: f32| {
-                painter.rect_filled(
-                    snap_rect(Rect::from_min_max(Pos2::new(x0, y0), Pos2::new(x1, y1)), ppp),
-                    CornerRadius::ZERO,
-                    fg,
-                );
+                painter.rect_filled(snap_rect(Rect::from_min_max(Pos2::new(x0, y0), Pos2::new(x1, y1)), ppp), CornerRadius::ZERO, fg);
             };
             if l > 0 {
                 seg(rect.min.x, center.y - weight(l) / 2.0, center.x + v_half, center.y + weight(l) / 2.0);
@@ -1229,18 +1206,82 @@ fn draw_cell_graphic(painter: &egui::Painter, rect: Rect, c: char, fg: Color32, 
 /// Segmentos (izquierda, derecha, arriba, abajo) con grosor 0 = ninguno, 1 = fino, 2 = grueso.
 fn box_segments(c: char) -> Option<(u8, u8, u8, u8)> {
     const TABLE: [(u8, u8, u8, u8); 76] = [
-        (1, 1, 0, 0), (2, 2, 0, 0), (0, 0, 1, 1), (0, 0, 2, 2),
-        (0, 0, 0, 0), (0, 0, 0, 0), (0, 0, 0, 0), (0, 0, 0, 0), (0, 0, 0, 0), (0, 0, 0, 0), (0, 0, 0, 0), (0, 0, 0, 0),
-        (0, 1, 0, 1), (0, 2, 0, 1), (0, 1, 0, 2), (0, 2, 0, 2),
-        (1, 0, 0, 1), (2, 0, 0, 1), (1, 0, 0, 2), (2, 0, 0, 2),
-        (0, 1, 1, 0), (0, 2, 1, 0), (0, 1, 2, 0), (0, 2, 2, 0),
-        (1, 0, 1, 0), (2, 0, 1, 0), (1, 0, 2, 0), (2, 0, 2, 0),
-        (0, 1, 1, 1), (0, 2, 1, 1), (0, 1, 2, 1), (0, 1, 1, 2), (0, 1, 2, 2), (0, 2, 2, 1), (0, 2, 1, 2), (0, 2, 2, 2),
-        (1, 0, 1, 1), (2, 0, 1, 1), (1, 0, 2, 1), (1, 0, 1, 2), (1, 0, 2, 2), (2, 0, 2, 1), (2, 0, 1, 2), (2, 0, 2, 2),
-        (1, 1, 0, 1), (2, 1, 0, 1), (1, 2, 0, 1), (2, 2, 0, 1), (1, 1, 0, 2), (2, 1, 0, 2), (1, 2, 0, 2), (2, 2, 0, 2),
-        (1, 1, 1, 0), (2, 1, 1, 0), (1, 2, 1, 0), (2, 2, 1, 0), (1, 1, 2, 0), (2, 1, 2, 0), (1, 2, 2, 0), (2, 2, 2, 0),
-        (1, 1, 1, 1), (2, 1, 1, 1), (1, 2, 1, 1), (2, 2, 1, 1), (1, 1, 2, 1), (1, 1, 1, 2), (1, 1, 2, 2),
-        (2, 1, 2, 1), (1, 2, 2, 1), (2, 1, 1, 2), (1, 2, 1, 2), (2, 2, 2, 1), (2, 2, 1, 2), (2, 1, 2, 2), (1, 2, 2, 2), (2, 2, 2, 2),
+        (1, 1, 0, 0),
+        (2, 2, 0, 0),
+        (0, 0, 1, 1),
+        (0, 0, 2, 2),
+        (0, 0, 0, 0),
+        (0, 0, 0, 0),
+        (0, 0, 0, 0),
+        (0, 0, 0, 0),
+        (0, 0, 0, 0),
+        (0, 0, 0, 0),
+        (0, 0, 0, 0),
+        (0, 0, 0, 0),
+        (0, 1, 0, 1),
+        (0, 2, 0, 1),
+        (0, 1, 0, 2),
+        (0, 2, 0, 2),
+        (1, 0, 0, 1),
+        (2, 0, 0, 1),
+        (1, 0, 0, 2),
+        (2, 0, 0, 2),
+        (0, 1, 1, 0),
+        (0, 2, 1, 0),
+        (0, 1, 2, 0),
+        (0, 2, 2, 0),
+        (1, 0, 1, 0),
+        (2, 0, 1, 0),
+        (1, 0, 2, 0),
+        (2, 0, 2, 0),
+        (0, 1, 1, 1),
+        (0, 2, 1, 1),
+        (0, 1, 2, 1),
+        (0, 1, 1, 2),
+        (0, 1, 2, 2),
+        (0, 2, 2, 1),
+        (0, 2, 1, 2),
+        (0, 2, 2, 2),
+        (1, 0, 1, 1),
+        (2, 0, 1, 1),
+        (1, 0, 2, 1),
+        (1, 0, 1, 2),
+        (1, 0, 2, 2),
+        (2, 0, 2, 1),
+        (2, 0, 1, 2),
+        (2, 0, 2, 2),
+        (1, 1, 0, 1),
+        (2, 1, 0, 1),
+        (1, 2, 0, 1),
+        (2, 2, 0, 1),
+        (1, 1, 0, 2),
+        (2, 1, 0, 2),
+        (1, 2, 0, 2),
+        (2, 2, 0, 2),
+        (1, 1, 1, 0),
+        (2, 1, 1, 0),
+        (1, 2, 1, 0),
+        (2, 2, 1, 0),
+        (1, 1, 2, 0),
+        (2, 1, 2, 0),
+        (1, 2, 2, 0),
+        (2, 2, 2, 0),
+        (1, 1, 1, 1),
+        (2, 1, 1, 1),
+        (1, 2, 1, 1),
+        (2, 2, 1, 1),
+        (1, 1, 2, 1),
+        (1, 1, 1, 2),
+        (1, 1, 2, 2),
+        (2, 1, 2, 1),
+        (1, 2, 2, 1),
+        (2, 1, 1, 2),
+        (1, 2, 1, 2),
+        (2, 2, 2, 1),
+        (2, 2, 1, 2),
+        (2, 1, 2, 2),
+        (1, 2, 2, 2),
+        (2, 2, 2, 2),
     ];
     let code = c as u32;
     match code {
@@ -1310,11 +1351,7 @@ fn clipboard_text() -> Option<String> {
 /// Los saltos de línea se envían como `\r`, que es lo que manda Enter: un `\r\n` de Windows llegaría como dos.
 fn paste_bytes(text: &str, mode: TermMode) -> Vec<u8> {
     let text = text.replace("\r\n", "\r").replace('\n', "\r");
-    if mode.contains(TermMode::BRACKETED_PASTE) {
-        [b"\x1b[200~", text.replace('\x1b', "").as_bytes(), b"\x1b[201~"].concat()
-    } else {
-        text.into_bytes()
-    }
+    if mode.contains(TermMode::BRACKETED_PASTE) { [b"\x1b[200~", text.replace('\x1b', "").as_bytes(), b"\x1b[201~"].concat() } else { text.into_bytes() }
 }
 
 #[cfg(test)]

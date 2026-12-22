@@ -28,10 +28,7 @@ impl App {
             CloseAction::Window => (0..self.tabs.len()).collect(),
             CloseAction::Pane { .. } => Vec::new(),
         };
-        affected
-            .into_iter()
-            .filter_map(|i| self.tabs[i].busy_reason().map(|reason| format!("«{}»: {reason}", self.tabs[i].title())))
-            .collect()
+        affected.into_iter().filter_map(|i| self.tabs[i].busy_reason().map(|reason| format!("«{}»: {reason}", self.tabs[i].title()))).collect()
     }
 
     /// Cierra directamente o, si hay algo en ejecución y no se ha desactivado, pide confirmación.

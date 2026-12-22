@@ -17,13 +17,13 @@ use suppaftp::list::File;
 use suppaftp::tokio::{AsyncFtpStream, AsyncNoTlsStream, AsyncRustlsConnector, AsyncRustlsFtpStream, AsyncRustlsStream, TransferStream};
 use suppaftp::types::{FileType, Mode};
 use tokio::io::{AsyncRead, AsyncWrite, ReadBuf};
-use tokio_rustls::rustls::{ClientConfig, RootCertStore};
 use tokio_rustls::TlsConnector;
+use tokio_rustls::rustls::{ClientConfig, RootCertStore};
 
-use crate::files::remotefs::{Reader, RemoteFs, Writer};
-use crate::files::sftp::{self, Entry};
 use crate::connect::ssh::Credentials;
 use crate::data::store::{Connection, FilesKind, FtpOptions, FtpTls};
+use crate::files::remotefs::{Reader, RemoteFs, Writer};
+use crate::files::sftp::{self, Entry};
 
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(15);
 
@@ -76,11 +76,7 @@ async fn open_client(config: &Config) -> anyhow::Result<Client> {
                 let plain = AsyncRustlsFtpStream::connect_timeout(address, CONNECT_TIMEOUT).await?;
                 Client::Tls(plain.into_secure(tls_connector(), &config.host).await.context(t("err-ftp-tls"))?)
             }
-            FtpTls::Implicit => Client::Tls(
-                AsyncRustlsFtpStream::connect_secure_implicit(address, tls_connector(), &config.host)
-                    .await
-                    .context(t("err-ftp-tls-implicit"))?,
-            ),
+            FtpTls::Implicit => Client::Tls(AsyncRustlsFtpStream::connect_secure_implicit(address, tls_connector(), &config.host).await.context(t("err-ftp-tls-implicit"))?),
         })
     };
     let mut client = tokio::time::timeout(CONNECT_TIMEOUT, connect).await.context(t("err-timeout"))??;
@@ -97,13 +93,7 @@ fn entry_from(file: &File) -> Option<Entry> {
     if name == "." || name == ".." {
         return None;
     }
-    Some(Entry {
-        name,
-        is_dir: file.is_directory(),
-        size: file.size() as u64,
-        modified: file.modified().duration_since(UNIX_EPOCH).ok().map(|d| d.as_secs()),
-        permissions: None,
-    })
+    Some(Entry { name, is_dir: file.is_directory(), size: file.size() as u64, modified: file.modified().duration_since(UNIX_EPOCH).ok().map(|d| d.as_secs()), permissions: None })
 }
 
 pub struct FtpFs {
@@ -163,10 +153,8 @@ impl RemoteFs for FtpFs {
 
     async fn rename(&self, from: &str, to: &str) -> anyhow::Result<()> {
         let (from, to) = (from.to_string(), to.to_string());
-        self.with_control(move |client| {
-            Box::pin(async move { on_client!(client, c => c.rename(from.as_str(), to.as_str()).await).with_context(|| format!("renombrando {from}")) })
-        })
-        .await
+        self.with_control(move |client| Box::pin(async move { on_client!(client, c => c.rename(from.as_str(), to.as_str()).await).with_context(|| format!("renombrando {from}")) }))
+            .await
     }
 
     async fn remove(&self, path: &str) -> anyhow::Result<()> {

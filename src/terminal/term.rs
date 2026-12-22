@@ -1,11 +1,11 @@
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, OnceLock, Weak};
 
+use alacritty_terminal::Term;
 use alacritty_terminal::event::{Event, EventListener};
 use alacritty_terminal::grid::Dimensions;
 use alacritty_terminal::term::Config;
 use alacritty_terminal::vte::ansi::{CursorShape, CursorStyle, Processor};
-use alacritty_terminal::Term;
 
 /// Destino de la entrada del usuario: un PTY local o un canal SSH.
 /// Quien lo implementa también alimenta la salida mediante un [`Feed`].

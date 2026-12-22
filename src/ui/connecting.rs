@@ -1,7 +1,7 @@
 //! Conectar: pedir las credenciales que falten y abrir la conexión.
 
-use crate::i18n::t;
 use super::*;
+use crate::i18n::t;
 
 impl App {
     /// Credenciales de una sola conexión: contraseña o passphrase si las necesita.
@@ -65,9 +65,7 @@ impl App {
                 credentials = match self.own_credentials(connection) {
                     Ok(found) => found,
                     Err(Step::Prompt { .. }) => return Err(crate::tf!("connecting-enter-to-test", "what" => what)),
-                    Err(Step::Unlock) => {
-                        return Err(t("connecting-el-almacen-de-secretos-esta").into())
-                    }
+                    Err(Step::Unlock) => return Err(t("connecting-el-almacen-de-secretos-esta").into()),
                     Err(Step::Failed(message)) => return Err(message),
                 };
             } else {
@@ -80,9 +78,7 @@ impl App {
             };
             match self.gather_credentials(&jump, 1) {
                 Ok(found) => credentials.jump = Some(Box::new(JumpHost { connection: jump, credentials: found })),
-                Err(Step::Prompt { asking, .. }) => {
-                    return Err(crate::tf!("connecting-jump-needs-password", "name" => asking.name.to_string()))
-                }
+                Err(Step::Prompt { asking, .. }) => return Err(crate::tf!("connecting-jump-needs-password", "name" => asking.name.to_string())),
                 Err(Step::Unlock) => return Err(t("connecting-el-almacen-de-secretos-esta-2").into()),
                 Err(Step::Failed(message)) => return Err(message),
             }
@@ -151,16 +147,7 @@ impl App {
         match self.gather_credentials(&connection, 0) {
             Ok(credentials) => self.finish_open(connection, credentials, slot, purpose),
             Err(Step::Prompt { asking, kind }) => {
-                self.dialog = Some(Dialog::Secret(SecretPrompt {
-                    purpose,
-                    connection,
-                    asking,
-                    slot,
-                    kind,
-                    input: String::new(),
-                    save: true,
-                    reveal: false,
-                }));
+                self.dialog = Some(Dialog::Secret(SecretPrompt { purpose, connection, asking, slot, kind, input: String::new(), save: true, reveal: false }));
             }
             Err(Step::Unlock) => self.ask_unlock(Pending::Open(connection, slot, purpose)),
             Err(Step::Failed(message)) => self.dialog = Some(Dialog::failure(t("connecting-no-se-pudo-preparar-la"), message)),
@@ -177,10 +164,12 @@ impl App {
     }
 
     pub(super) fn finish_open(&mut self, connection: Connection, credentials: Credentials, slot: Option<u64>, purpose: Purpose) {
-        if slot.is_none() && !matches!(purpose, Purpose::Pane { .. })
-            && let Some(id) = connection.id {
-                self.touch_recent(id);
-            }
+        if slot.is_none()
+            && !matches!(purpose, Purpose::Pane { .. })
+            && let Some(id) = connection.id
+        {
+            self.touch_recent(id);
+        }
         let retry = Retry::Open(connection.clone(), slot, purpose.clone());
         let result = match purpose {
             Purpose::Terminal if connection.is_engine() => self.open_engine(connection, credentials),
@@ -189,11 +178,7 @@ impl App {
             Purpose::Pane { tab, target } => self.open_ssh_pane(connection, credentials, tab, target),
         };
         if let Err(error) = result {
-            self.dialog = Some(Dialog::Error(ErrorInfo {
-                title: t("connecting-no-se-pudo-abrir-la").into(),
-                detail: format!("{error:#}"),
-                retry: Some(retry),
-            }));
+            self.dialog = Some(Dialog::Error(ErrorInfo { title: t("connecting-no-se-pudo-abrir-la").into(), detail: format!("{error:#}"), retry: Some(retry) }));
         }
     }
 }

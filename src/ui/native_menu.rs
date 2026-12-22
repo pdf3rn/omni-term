@@ -7,7 +7,7 @@ use eframe::egui;
 use muda::{Menu, MenuEvent, MenuId, MenuItem, PredefinedMenuItem, Submenu};
 
 use crate::data::store::Connection;
-use crate::i18n::{t, Lang};
+use crate::i18n::{Lang, t};
 use crate::ui::palette::Command;
 
 /// Lo que hace falta para que una entrada esté activa.
@@ -112,11 +112,8 @@ const GO: &[Row] = &[
     Row::Recents,
 ];
 
-const HELP: &[Row] = &[
-    Item("welcome-menu", Command::Welcome, Always),
-    Item("update-check-command", Command::CheckUpdates, Always),
-    Item("settings-atajos-de-teclado", Command::Shortcuts, Always),
-];
+const HELP: &[Row] =
+    &[Item("welcome-menu", Command::Welcome, Always), Item("update-check-command", Command::CheckUpdates, Always), Item("settings-atajos-de-teclado", Command::Shortcuts, Always)];
 
 /// Menú nativo de la aplicación. Vive en el hilo principal, junto a la ventana.
 pub struct NativeMenu {
@@ -160,7 +157,14 @@ impl NativeMenu {
         self.recent_items.clear();
         self.recent_list.clear();
         self.lang = crate::i18n::current();
-        for (title, rows) in [("omni-term", APP), (t("native-menu-archivo"), FILE), (t("settings-editar"), EDIT), (t("native-menu-ver"), VIEW), (t("native-menu-ir"), GO), (t("native-menu-ayuda"), HELP)] {
+        for (title, rows) in [
+            ("omni-term", APP),
+            (t("native-menu-archivo"), FILE),
+            (t("settings-editar"), EDIT),
+            (t("native-menu-ver"), VIEW),
+            (t("native-menu-ir"), GO),
+            (t("native-menu-ayuda"), HELP),
+        ] {
             let submenu = Submenu::new(title, true);
             self.fill(&submenu, rows)?;
             menu.append(&submenu)?;

@@ -47,9 +47,7 @@ pub fn find_urls(text: &str) -> Vec<(usize, usize, String)> {
         while end > i + prefix {
             let last = chars[end - 1];
             let slice: String = chars[i..end].iter().collect();
-            let unbalanced = |open: char, close: char| {
-                slice.matches(close).count() > slice.matches(open).count()
-            };
+            let unbalanced = |open: char, close: char| slice.matches(close).count() > slice.matches(open).count();
             let trim = matches!(last, '.' | ',' | ';' | ':' | '!' | '?')
                 || (last == ')' && unbalanced('(', ')'))
                 || (last == ']' && unbalanced('[', ']'))

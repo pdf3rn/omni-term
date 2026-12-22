@@ -3,7 +3,7 @@
 use eframe::egui::{self, RichText};
 
 use super::*;
-use crate::i18n::{t, Lang};
+use crate::i18n::{Lang, t};
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum WelcomeStep {

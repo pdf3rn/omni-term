@@ -1,7 +1,7 @@
 //! Abrir sesiones y pestañas: terminales, paneles, explorador y administrador de contenedores.
 
-use crate::i18n::t;
 use super::*;
+use crate::i18n::t;
 
 impl App {
     /// Terminal local nuevo: el del perfil elegido como predeterminado en Ajustes, o el shell del sistema.
@@ -31,9 +31,13 @@ impl App {
         let events = self.events_tx.clone();
         let (cols, rows) = self.grid;
         let options = self.term_options();
-        Session::start(cols, rows, options, move || wake(), move |feed| {
-            Ok(ssh::spawn(&handle, connection, credentials, (cols, rows), feed, events, wake_for_ssh, ssh::default_known_hosts(), tunnels))
-        })
+        Session::start(
+            cols,
+            rows,
+            options,
+            move || wake(),
+            move |feed| Ok(ssh::spawn(&handle, connection, credentials, (cols, rows), feed, events, wake_for_ssh, ssh::default_known_hosts(), tunnels)),
+        )
     }
 
     pub(super) fn telnet_session(&mut self, connection: Connection) -> anyhow::Result<Session> {
@@ -229,9 +233,7 @@ impl App {
 
     pub(super) fn place_pane(&mut self, tab: u64, target: PaneTarget, session: Session) {
         let debug_keys = self.debug_keys;
-        let Some(Body::Terminal { panes, focused, next_pane, zoomed, .. }) =
-            self.tabs.iter_mut().find(|t| t.id == tab).map(|t| &mut t.body)
-        else {
+        let Some(Body::Terminal { panes, focused, next_pane, zoomed, .. }) = self.tabs.iter_mut().find(|t| t.id == tab).map(|t| &mut t.body) else {
             return;
         };
         match target {
@@ -312,15 +314,7 @@ impl App {
     pub(super) fn open_explorer(&mut self, connection: Connection, credentials: Credentials, paths: (Option<String>, Option<String>)) -> anyhow::Result<()> {
         let Some(id) = connection.id else { anyhow::bail!(t("sessions-la-conexion-no-esta-guardada")) };
         let label = crate::tf!("explorer-files-title", "name" => connection.name.to_string());
-        let explorer = Explorer::new(
-            connection,
-            credentials,
-            self.runtime.handle().clone(),
-            self.wake(),
-            self.events_tx.clone(),
-            ssh::default_known_hosts(),
-            paths,
-        );
+        let explorer = Explorer::new(connection, credentials, self.runtime.handle().clone(), self.wake(), self.events_tx.clone(), ssh::default_known_hosts(), paths);
         let tab_id = self.take_tab_id();
         self.tabs.push(Tab { id: tab_id, kind: TabKind::Explorer(id), label, custom: None, attention: false, body: Body::Explorer(Box::new(explorer)) });
         self.active = self.tabs.len() - 1;

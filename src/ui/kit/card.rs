@@ -12,10 +12,7 @@ pub fn section_title(ui: &mut Ui, text: &str) {
 
 /// Marco de una tarjeta: fondo, borde fino y esquinas redondeadas. Quien lo usa añade su margen interior.
 pub fn card_frame() -> egui::Frame {
-    egui::Frame::new()
-        .fill(theme::mantle())
-        .stroke(egui::Stroke::new(theme::stroke::HAIRLINE, theme::surface()))
-        .corner_radius(egui::CornerRadius::same(theme::radius::CARD))
+    egui::Frame::new().fill(theme::mantle()).stroke(egui::Stroke::new(theme::stroke::HAIRLINE, theme::surface())).corner_radius(egui::CornerRadius::same(theme::radius::CARD))
 }
 
 /// Grupo con título y una tarjeta que contiene sus filas (ver `setting_row`).
@@ -117,11 +114,7 @@ pub fn toggle(ui: &mut Ui, value: &mut bool) -> egui::Response {
 /// muestra con Cmd (ver `shortcuts::label`).
 pub fn keycap(ui: &mut Ui, text: &str) {
     let text = crate::ui::shortcuts::label(text);
-    egui::Frame::new()
-        .fill(theme::surface())
-        .corner_radius(egui::CornerRadius::same(theme::radius::SMALL))
-        .inner_margin(Margin::symmetric(8, 3))
-        .show(ui, |ui| {
-            ui.label(RichText::new(&text).font(FontId::new(theme::size::SECTION, egui::FontFamily::Monospace)).color(theme::text()));
-        });
+    egui::Frame::new().fill(theme::surface()).corner_radius(egui::CornerRadius::same(theme::radius::SMALL)).inner_margin(Margin::symmetric(8, 3)).show(ui, |ui| {
+        ui.label(RichText::new(&text).font(FontId::new(theme::size::SECTION, egui::FontFamily::Monospace)).color(theme::text()));
+    });
 }

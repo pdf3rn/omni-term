@@ -133,12 +133,9 @@ impl<T> Tree<T> {
                     Node::Split { dir, ratio: 0.5, a, b }
                 }
                 leaf @ Node::Leaf { .. } => leaf,
-                Node::Split { dir: d, ratio, a, b } => Node::Split {
-                    dir: d,
-                    ratio,
-                    a: Box::new(go(*a, target, dir, before, new_id, item)),
-                    b: Box::new(go(*b, target, dir, before, new_id, item)),
-                },
+                Node::Split { dir: d, ratio, a, b } => {
+                    Node::Split { dir: d, ratio, a: Box::new(go(*a, target, dir, before, new_id, item)), b: Box::new(go(*b, target, dir, before, new_id, item)) }
+                }
             }
         }
         let root = self.root.take().expect("el árbol nunca queda vacío");
@@ -299,7 +296,13 @@ impl<T> Tree<T> {
         let mut node = self.root.as_mut().expect("el árbol nunca queda vacío");
         for step in path {
             node = match node {
-                Node::Split { a, b, .. } => if *step { b } else { a },
+                Node::Split { a, b, .. } => {
+                    if *step {
+                        b
+                    } else {
+                        a
+                    }
+                }
                 Node::Leaf { .. } => return,
             };
         }

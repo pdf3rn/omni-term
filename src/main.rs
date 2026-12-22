@@ -4,8 +4,8 @@
 mod connect;
 mod containers;
 mod data;
-mod i18n;
 mod files;
+mod i18n;
 mod terminal;
 #[cfg(test)]
 mod testutil;
@@ -37,24 +37,16 @@ fn main() -> eframe::Result {
     if let Ok(icon) = eframe::icon_data::from_png_bytes(include_bytes!("../assets/icon.png")) {
         viewport = viewport.with_icon(icon);
     }
-    let mut options = eframe::NativeOptions {
-        viewport,
-        clipboard_shortcuts: false,
-        ..Default::default()
-    };
+    let mut options = eframe::NativeOptions { viewport, clipboard_shortcuts: false, ..Default::default() };
     prefer_dx12(&mut options.wgpu_options);
-    eframe::run_native(
-        "omni-term",
-        options,
-        Box::new(|cc| ui::App::new(cc, debug_keys).map(|app| Box::new(app) as Box<dyn eframe::App>).map_err(Into::into)),
-    )
+    eframe::run_native("omni-term", options, Box::new(|cc| ui::App::new(cc, debug_keys).map(|app| Box::new(app) as Box<dyn eframe::App>).map_err(Into::into)))
 }
 
 /// En Windows, wgpu puede elegir Vulkan, y con algunos controladores la ventana parpadea al redibujarse.
 /// Se usa DX12 (con GL de reserva) salvo que `WGPU_BACKEND` pida otro.
 #[cfg(windows)]
 fn prefer_dx12(config: &mut eframe::WgpuConfiguration) {
-    use eframe::egui_wgpu::{wgpu::Backends, WgpuSetup};
+    use eframe::egui_wgpu::{WgpuSetup, wgpu::Backends};
     if let WgpuSetup::CreateNew(setup) = &mut config.wgpu_setup
         && Backends::from_env().is_none()
     {

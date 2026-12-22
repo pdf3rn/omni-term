@@ -27,12 +27,8 @@ pub enum AccentChoice {
 }
 
 impl AccentChoice {
-    pub const ALL: [(AccentChoice, &'static str); 4] = [
-        (AccentChoice::Blue, "accent-blue"),
-        (AccentChoice::Gray, "accent-gray"),
-        (AccentChoice::Green, "accent-green"),
-        (AccentChoice::Mauve, "accent-mauve"),
-    ];
+    pub const ALL: [(AccentChoice, &'static str); 4] =
+        [(AccentChoice::Blue, "accent-blue"), (AccentChoice::Gray, "accent-gray"), (AccentChoice::Green, "accent-green"), (AccentChoice::Mauve, "accent-mauve")];
 
     pub fn index(self) -> u8 {
         self as u8
@@ -195,9 +191,7 @@ impl Settings {
             titlebar_compact: text(store, "setting.titlebar_compact").map_or(defaults.titlebar_compact, |t| t == "1"),
             confirm_close: text(store, "setting.confirm_close").map_or(defaults.confirm_close, |t| t == "1"),
             confirm_paste: text(store, "setting.confirm_paste").map_or(defaults.confirm_paste, |t| t == "1"),
-            notify_after: text(store, "setting.notify_after")
-                .and_then(|t| t.parse::<u32>().ok())
-                .map_or(defaults.notify_after, |n| n.min(3600)),
+            notify_after: text(store, "setting.notify_after").and_then(|t| t.parse::<u32>().ok()).map_or(defaults.notify_after, |n| n.min(3600)),
             font_family: text(store, "setting.font_family").filter(|f| !f.is_empty()),
             theme: match text(store, "setting.theme").as_deref() {
                 Some("system") => ThemeChoice::System,
@@ -218,9 +212,7 @@ impl Settings {
             },
             blink: text(store, "setting.blink").map_or(defaults.blink, |t| t == "1"),
             bold_bright: text(store, "setting.bold_bright").map_or(defaults.bold_bright, |t| t == "1"),
-            scrollback: text(store, "setting.scrollback")
-                .and_then(|t| t.parse::<usize>().ok())
-                .map_or(defaults.scrollback, |n| n.clamp(MIN_SCROLLBACK, MAX_SCROLLBACK)),
+            scrollback: text(store, "setting.scrollback").and_then(|t| t.parse::<usize>().ok()).map_or(defaults.scrollback, |n| n.clamp(MIN_SCROLLBACK, MAX_SCROLLBACK)),
             check_updates: text(store, "setting.check_updates").map_or(defaults.check_updates, |t| t == "1"),
         }
     }

@@ -1,15 +1,11 @@
 //! Modelo del formulario de conexión: campos, validación y conversión a `Connection`.
 
-use crate::i18n::t;
 use super::*;
+use crate::i18n::t;
 
 /// Atajos de entorno: nombre del botón, etiqueta que se guarda y color de identidad.
-pub(super) const ENVIRONMENTS: [(&str, &str, u8); 4] = [
-    ("conn-form-produccion", "producción", 0),
-    ("conn-form-staging", "staging", 1),
-    ("conn-form-desarrollo", "desarrollo", 3),
-    ("conn-form-personal", "personal", 4),
-];
+pub(super) const ENVIRONMENTS: [(&str, &str, u8); 4] =
+    [("conn-form-produccion", "producción", 0), ("conn-form-staging", "staging", 1), ("conn-form-desarrollo", "desarrollo", 3), ("conn-form-personal", "personal", 4)];
 
 pub struct ForwardRow {
     pub kind: ForwardKind,
@@ -21,13 +17,7 @@ pub struct ForwardRow {
 
 impl ForwardRow {
     pub(super) fn new() -> Self {
-        Self {
-            kind: ForwardKind::Local,
-            bind_host: "127.0.0.1".into(),
-            bind_port: String::new(),
-            dest_host: "localhost".into(),
-            dest_port: String::new(),
-        }
+        Self { kind: ForwardKind::Local, bind_host: "127.0.0.1".into(), bind_port: String::new(), dest_host: "localhost".into(), dest_port: String::new() }
     }
 
     pub(super) fn from_forward(forward: &Forward) -> Self {
@@ -78,11 +68,7 @@ impl ForwardRow {
     /// Un túnel `-L` o `-D` que escucha fuera de este equipo lo puede usar cualquiera de la red.
     pub(super) fn listens_on_network(&self) -> bool {
         let host = self.bind_host.trim().trim_matches(['[', ']']);
-        self.kind != ForwardKind::Remote
-            && !host.is_empty()
-            && !host.eq_ignore_ascii_case("localhost")
-            && host != "::1"
-            && !host.starts_with("127.")
+        self.kind != ForwardKind::Remote && !host.is_empty() && !host.eq_ignore_ascii_case("localhost") && host != "::1" && !host.starts_with("127.")
     }
 }
 
@@ -416,7 +402,15 @@ impl ConnForm {
             name,
             host,
             port,
-            user: if anonymous { "anonymous".into() } else if self.local { self.local_args.trim().to_string() } else if self.telnet || self.serial || self.adb || self.engine { String::new() } else { user },
+            user: if anonymous {
+                "anonymous".into()
+            } else if self.local {
+                self.local_args.trim().to_string()
+            } else if self.telnet || self.serial || self.adb || self.engine {
+                String::new()
+            } else {
+                user
+            },
             // FTP y SMB piden la contraseña al conectar; el anónimo no la pide.
             auth: match self.files {
                 2 if anonymous => Auth::Agent,

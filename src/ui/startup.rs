@@ -1,7 +1,7 @@
 //! Trabajo de cada fotograma: eventos pendientes, avisos de actividad y sesión guardada.
 
-use crate::i18n::t;
 use super::*;
+use crate::i18n::t;
 
 impl App {
     /// Marca las pestañas en segundo plano cuyo trabajo terminó y, con la ventana sin foco, avisa al sistema.
@@ -42,10 +42,7 @@ impl App {
         if !focused {
             for title in finished {
                 std::thread::spawn(move || {
-                    let _ = notify_rust::Notification::new()
-                        .summary("omni-term")
-                        .body(&crate::tf!("startup-activity-finished", "title" => title.to_string()))
-                        .show();
+                    let _ = notify_rust::Notification::new().summary("omni-term").body(&crate::tf!("startup-activity-finished", "title" => title.to_string())).show();
                 });
             }
         }

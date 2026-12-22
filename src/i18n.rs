@@ -268,7 +268,14 @@ mod tests {
                     }
                     call.push(c);
                 }
-                let passed: std::collections::BTreeSet<String> = call.split("\"").skip(1).step_by(2).zip(call.split("\"").skip(2).step_by(2)).filter(|(_, after)| after.trim_start().starts_with("=>")).map(|(name, _)| name.to_string()).collect();
+                let passed: std::collections::BTreeSet<String> = call
+                    .split("\"")
+                    .skip(1)
+                    .step_by(2)
+                    .zip(call.split("\"").skip(2).step_by(2))
+                    .filter(|(_, after)| after.trim_start().starts_with("=>"))
+                    .map(|(name, _)| name.to_string())
+                    .collect();
                 if let Some(needed) = catalog.get(key) {
                     assert_eq!(&passed, needed, "«{key}» pide {needed:?} y la llamada pasa {passed:?}");
                 }

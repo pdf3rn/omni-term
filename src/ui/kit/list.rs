@@ -2,8 +2,8 @@
 
 use eframe::egui::{self, Align2, Color32, CornerRadius, FontId, Pos2, Rect, Sense, Ui, Vec2};
 
-use crate::ui::icons;
 use crate::data::store::Connection;
+use crate::ui::icons;
 use crate::ui::theme;
 
 /// Lo que va a la izquierda del texto de una fila.
@@ -88,11 +88,7 @@ pub fn fit_text(painter: &egui::Painter, text: &str, font: &FontId, width: f32) 
     while low < high {
         let mid = (low + high).div_ceil(2);
         let candidate: String = chars[..mid].iter().collect::<String>().trim_end().to_string() + "…";
-        if measure(&candidate) <= width {
-            low = mid
-        } else {
-            high = mid - 1
-        }
+        if measure(&candidate) <= width { low = mid } else { high = mid - 1 }
     }
     chars[..low].iter().collect::<String>().trim_end().to_string() + "…"
 }

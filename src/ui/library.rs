@@ -1,7 +1,7 @@
 //! Conexiones y snippets guardados: borrar, fijar, mover de grupo, importar y olvidar hosts.
 
-use crate::i18n::t;
 use super::*;
+use crate::i18n::t;
 
 impl App {
     pub(super) fn refresh_connections(&mut self) {
@@ -35,21 +35,14 @@ impl App {
     /// Color de identidad de la conexión a la que pertenece una pestaña, si lo tiene.
     pub(super) fn identity_for(&self, kind: TabKind) -> Option<Color32> {
         match kind {
-            TabKind::Connection(id) | TabKind::Explorer(id) => self
-                .connections
-                .iter()
-                .find(|c| c.id == Some(id))
-                .and_then(|c| c.color)
-                .map(theme::identity),
+            TabKind::Connection(id) | TabKind::Explorer(id) => self.connections.iter().find(|c| c.id == Some(id)).and_then(|c| c.color).map(theme::identity),
             TabKind::Local | TabKind::Containers | TabKind::Container | TabKind::Settings => None,
         }
     }
 
     pub(super) fn environment_for(&self, kind: TabKind) -> Option<String> {
         match kind {
-            TabKind::Connection(id) | TabKind::Explorer(id) => {
-                self.connections.iter().find(|c| c.id == Some(id)).and_then(|c| c.env.clone())
-            }
+            TabKind::Connection(id) | TabKind::Explorer(id) => self.connections.iter().find(|c| c.id == Some(id)).and_then(|c| c.env.clone()),
             TabKind::Local | TabKind::Containers | TabKind::Container | TabKind::Settings => None,
         }
     }
@@ -86,11 +79,7 @@ impl App {
             return;
         }
         let Some(connection) = self.connections.iter().find(|c| c.id == Some(id)).cloned() else { return };
-        let members: Vec<&Connection> = self
-            .connections
-            .iter()
-            .filter(|c| c.id != Some(id) && c.env.as_deref().is_some_and(|e| e.eq_ignore_ascii_case(label)))
-            .collect();
+        let members: Vec<&Connection> = self.connections.iter().filter(|c| c.id != Some(id) && c.env.as_deref().is_some_and(|e| e.eq_ignore_ascii_case(label))).collect();
         let target = group_environment(label, &members);
         let (env, color) = (target.as_ref().map(|(e, _)| e.clone()), target.as_ref().and_then(|(_, c)| *c));
         let was_pinned = self.pinned.contains(&id);
@@ -134,7 +123,11 @@ impl App {
         }
         removed.reverse();
         let first = ordered.first().map_or_else(String::new, |e| e.display());
-        let text = if removed.len() == 1 { crate::tf!("library-fingerprint-forgotten", "name" => first.clone()) } else { crate::tf!("library-fingerprints-forgotten", "n" => removed.len()) };
+        let text = if removed.len() == 1 {
+            crate::tf!("library-fingerprint-forgotten", "name" => first.clone())
+        } else {
+            crate::tf!("library-fingerprints-forgotten", "n" => removed.len())
+        };
         self.push_toast(text, Some(Undo::KnownHosts(removed)), None);
         if let Some((host, port)) = reconnect {
             self.reconnect_to(&host, port);
@@ -144,10 +137,7 @@ impl App {
     /// Vuelve a conectar a `host:port`: la pestaña caída de esa conexión si la hay; si no, una nueva.
     pub(super) fn reconnect_to(&mut self, host: &str, port: u16) {
         let Some(connection) = self.connections.iter().find(|c| c.host.eq_ignore_ascii_case(host) && c.port == port).cloned() else { return };
-        let dropped = self
-            .tabs
-            .iter()
-            .position(|t| t.kind == TabKind::Connection(connection.id.unwrap_or_default()) && t.pane().is_some_and(|p| p.session.is_disconnected()));
+        let dropped = self.tabs.iter().position(|t| t.kind == TabKind::Connection(connection.id.unwrap_or_default()) && t.pane().is_some_and(|p| p.session.is_disconnected()));
         match dropped {
             Some(index) => self.reconnect(index),
             None => self.begin_open(connection, None, Purpose::Terminal),
@@ -246,12 +236,7 @@ impl App {
 
     /// Hasta 5 conexiones para el menú del «+»: las últimas usadas y, si faltan, las demás por nombre.
     pub(super) fn recent_connections(&self) -> Vec<Connection> {
-        let mut list: Vec<Connection> = self
-            .recent
-            .iter()
-            .filter_map(|(id, _)| self.connections.iter().find(|c| c.id == Some(*id)).cloned())
-            .take(5)
-            .collect();
+        let mut list: Vec<Connection> = self.recent.iter().filter_map(|(id, _)| self.connections.iter().find(|c| c.id == Some(*id)).cloned()).take(5).collect();
         if list.len() < 5 {
             let mut rest: Vec<&Connection> = self.connections.iter().filter(|c| !list.iter().any(|l| l.id == c.id)).collect();
             rest.sort_by_key(|c| c.name.to_lowercase());

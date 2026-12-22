@@ -9,10 +9,10 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 
-use anyhow::{anyhow, bail, Context};
-use serde_json::{json, Value};
+use anyhow::{Context, anyhow, bail};
+use serde_json::{Value, json};
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
-use tokio::sync::mpsc::{unbounded_channel, UnboundedSender};
+use tokio::sync::mpsc::{UnboundedSender, unbounded_channel};
 
 use crate::connect::ssh::SshLink;
 use crate::terminal::term::{Backend, Feed};
@@ -112,9 +112,7 @@ pub async fn detect_remote(link: &Arc<SshLink>) -> anyhow::Result<Vec<Endpoint>>
     let output = crate::connect::ssh::run_command(&session, REMOTE_PROBE).await?;
     let (usable, denied) = parse_probe(&output);
     if usable.is_empty() && !denied.is_empty() {
-        bail!(
-            crate::tf!("err-docker-user-denied", "engines" => denied.join(", "), "name" => link.name().to_string())
-        );
+        bail!(crate::tf!("err-docker-user-denied", "engines" => denied.join(", "), "name" => link.name().to_string()));
     }
     Ok(usable.iter().map(|socket| Endpoint::fixed(socket, Via::Ssh(link.clone()))).collect())
 }
@@ -126,9 +124,7 @@ const PIPES: &str = r"\\.\pipe\";
 /// Las tuberías se buscan listando `\\.\pipe\`: abrirlas para comprobarlas ocuparía una conexión del motor.
 #[cfg(windows)]
 pub fn detect_endpoints() -> Vec<Endpoint> {
-    let pipes: Vec<String> = std::fs::read_dir(PIPES)
-        .map(|entries| entries.flatten().map(|e| e.file_name().to_string_lossy().into_owned()).collect())
-        .unwrap_or_default();
+    let pipes: Vec<String> = std::fs::read_dir(PIPES).map(|entries| entries.flatten().map(|e| e.file_name().to_string_lossy().into_owned()).collect()).unwrap_or_default();
     let exists = |name: &str| pipes.iter().any(|p| p.eq_ignore_ascii_case(name));
     let mut found = Vec::new();
     let from_env = std::env::var("DOCKER_HOST").ok().and_then(|h| npipe_name(&h));
@@ -304,13 +300,11 @@ async fn connect_socket(_path: &std::path::Path) -> io::Result<Stream> {
 fn connect_error(endpoint: &Endpoint, error: &io::Error) -> anyhow::Error {
     let path = endpoint.socket.display();
     match error.kind() {
-        io::ErrorKind::PermissionDenied if cfg!(windows) => anyhow!(
-            crate::tf!("err-docker-denied-windows", "path" => path.to_string())
-        ),
-        io::ErrorKind::PermissionDenied => anyhow!(
-            crate::tf!("err-docker-denied-linux", "path" => path.to_string())
-        ),
-        io::ErrorKind::NotFound | io::ErrorKind::ConnectionRefused => anyhow!(crate::tf!("err-docker-not-running", "engine" => endpoint.engine.name().to_string(), "path" => path.to_string())),
+        io::ErrorKind::PermissionDenied if cfg!(windows) => anyhow!(crate::tf!("err-docker-denied-windows", "path" => path.to_string())),
+        io::ErrorKind::PermissionDenied => anyhow!(crate::tf!("err-docker-denied-linux", "path" => path.to_string())),
+        io::ErrorKind::NotFound | io::ErrorKind::ConnectionRefused => {
+            anyhow!(crate::tf!("err-docker-not-running", "engine" => endpoint.engine.name().to_string(), "path" => path.to_string()))
+        }
         _ => anyhow!(crate::tf!("err-docker-talk", "engine" => endpoint.engine.name().to_string(), "path" => path.to_string(), "error" => error.to_string())),
     }
 }
@@ -359,10 +353,12 @@ impl Client {
         let opened = tokio::time::timeout(TIMEOUT, session.channel_open_direct_streamlocal(socket.clone())).await;
         match opened {
             Ok(Ok(channel)) => Ok(Box::new(channel.into_stream())),
-            Ok(Err(russh::Error::ChannelOpenFailure(russh::ChannelOpenFailure::AdministrativelyProhibited))) => bail!(
-                crate::tf!("err-docker-forwarding", "name" => link.name().to_string())
+            Ok(Err(russh::Error::ChannelOpenFailure(russh::ChannelOpenFailure::AdministrativelyProhibited))) => {
+                bail!(crate::tf!("err-docker-forwarding", "name" => link.name().to_string()))
+            }
+            Ok(Err(error)) => bail!(
+                crate::tf!("err-docker-unreachable", "socket" => socket.to_string(), "name" => link.name().to_string(), "error" => error.to_string(), "engine" => self.endpoint.engine.name().to_string())
             ),
-            Ok(Err(error)) => bail!(crate::tf!("err-docker-unreachable", "socket" => socket.to_string(), "name" => link.name().to_string(), "error" => error.to_string(), "engine" => self.endpoint.engine.name().to_string())),
             Err(_) => bail!(crate::tf!("err-docker-timeout-on", "engine" => self.endpoint.engine.name().to_string(), "name" => link.name().to_string())),
         }
     }

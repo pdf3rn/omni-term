@@ -88,10 +88,8 @@ pub fn encode(press: &Press, mode: TermMode) -> Option<Vec<u8>> {
 }
 
 fn kitty_mode(mode: TermMode) -> Option<Kitty> {
-    mode.contains(TermMode::DISAMBIGUATE_ESC_CODES).then_some(Kitty {
-        event_types: mode.contains(TermMode::REPORT_EVENT_TYPES),
-        all_keys: mode.contains(TermMode::REPORT_ALL_KEYS_AS_ESC),
-    })
+    mode.contains(TermMode::DISAMBIGUATE_ESC_CODES)
+        .then_some(Kitty { event_types: mode.contains(TermMode::REPORT_EVENT_TYPES), all_keys: mode.contains(TermMode::REPORT_ALL_KEYS_AS_ESC) })
 }
 
 /// Protocolo kitty (flags 1, 2 y 8). No cubre teclas alternativas ni texto asociado.
@@ -124,11 +122,7 @@ fn encode_kitty(code: Code, press: &Press, kitty: Kitty) -> Option<String> {
     let csi_u = |codepoint: u32| suffix(&codepoint.to_string(), 'u');
     let tilde = |n: u32| suffix(&n.to_string(), '~');
     let letter = |c: char| {
-        if mods == 1 && !kitty_event {
-            format!("\x1b[{c}")
-        } else {
-            suffix("1", c)
-        }
+        if mods == 1 && !kitty_event { format!("\x1b[{c}") } else { suffix("1", c) }
     };
 
     Some(match code {
@@ -249,10 +243,13 @@ fn keycode(key: Key, mods: Modifiers, kitty: bool) -> Option<Code> {
 }
 
 fn char_key(key: Key, mods: Modifiers, kitty: bool) -> Option<char> {
-    if !kitty && mods.ctrl && mods.shift
-        && let Some(c) = ctrl_shifted_symbol(key) {
-            return Some(c);
-        }
+    if !kitty
+        && mods.ctrl
+        && mods.shift
+        && let Some(c) = ctrl_shifted_symbol(key)
+    {
+        return Some(c);
+    }
     use Key::*;
     Some(match key {
         Num0 => '0',

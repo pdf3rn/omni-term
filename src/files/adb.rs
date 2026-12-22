@@ -8,15 +8,15 @@ use std::io;
 use std::sync::Arc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use anyhow::{bail, Context};
+use anyhow::{Context, bail};
 use async_trait::async_trait;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpStream;
-use tokio::sync::mpsc::{unbounded_channel, UnboundedSender};
+use tokio::sync::mpsc::{UnboundedSender, unbounded_channel};
 
+use crate::data::store::Connection;
 use crate::files::remotefs::{PipeEnd, Reader, RemoteFs, Writer};
 use crate::files::sftp::Entry;
-use crate::data::store::Connection;
 use crate::terminal::term::{Backend, Feed};
 
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
@@ -40,10 +40,7 @@ pub fn parse_devices(text: &str) -> Vec<Device> {
             let mut parts = line.split_whitespace();
             let serial = parts.next()?.to_string();
             let state = parts.next()?.to_string();
-            let description = parts
-                .find_map(|p| p.strip_prefix("model:"))
-                .map(|m| m.replace('_', " "))
-                .unwrap_or_default();
+            let description = parts.find_map(|p| p.strip_prefix("model:")).map(|m| m.replace('_', " ")).unwrap_or_default();
             Some(Device { serial, state, description })
         })
         .collect()
@@ -193,10 +190,7 @@ impl Adb {
                 _ => bail!(t("err-adb-many-devices")),
             }
         } else {
-            devices
-                .iter()
-                .find(|d| d.serial == wanted)
-                .with_context(|| crate::tf!("err-adb-missing", "device" => wanted.to_string()))?
+            devices.iter().find(|d| d.serial == wanted).with_context(|| crate::tf!("err-adb-missing", "device" => wanted.to_string()))?
         };
         match device.state.as_str() {
             "device" => Ok(device.serial.clone()),
@@ -255,13 +249,7 @@ pub fn spawn(handle: &tokio::runtime::Handle, connection: Connection, size: (usi
     Arc::new(AdbBackend { tx })
 }
 
-async fn run_shell(
-    adb: Adb,
-    wanted: String,
-    size: (usize, usize),
-    mut feed: Feed,
-    mut rx: tokio::sync::mpsc::UnboundedReceiver<Message>,
-) {
+async fn run_shell(adb: Adb, wanted: String, size: (usize, usize), mut feed: Feed, mut rx: tokio::sync::mpsc::UnboundedReceiver<Message>) {
     feed.feed(b"Conectando con el dispositivo\xe2\x80\xa6\r\n");
     let opened = async {
         let serial = adb.resolve(&wanted).await?;
@@ -739,7 +727,8 @@ mod tests {
                     let rows: Vec<(String, u32, u32)> = {
                         let mock = mock.lock().unwrap();
                         let dirs = mock.dirs.iter().filter_map(|d| d.strip_prefix(&prefix).filter(|n| !n.contains('/')).map(|n| (n.to_string(), 0o040755u32, 0u32)));
-                        let files = mock.files.iter().filter_map(|(f, data)| f.strip_prefix(&prefix).filter(|n| !n.contains('/')).map(|n| (n.to_string(), 0o100644u32, data.len() as u32)));
+                        let files =
+                            mock.files.iter().filter_map(|(f, data)| f.strip_prefix(&prefix).filter(|n| !n.contains('/')).map(|n| (n.to_string(), 0o100644u32, data.len() as u32)));
                         dirs.chain(files).collect()
                     };
                     for (name, mode, size) in rows {

@@ -7,7 +7,7 @@ use std::time::Duration;
 
 use sha2::{Digest, Sha256};
 
-use super::{agent, get, Release};
+use super::{Release, agent, get};
 use crate::i18n::t;
 
 /// Clave pública de las releases; la privada firma `SHA256SUMS` en CI.
@@ -317,9 +317,10 @@ fn find(dir: &Path, wanted: &dyn Fn(&Path) -> bool) -> Option<PathBuf> {
             return Some(path);
         }
         if path.is_dir()
-            && let Some(found) = find(&path, wanted) {
-                return Some(found);
-            }
+            && let Some(found) = find(&path, wanted)
+        {
+            return Some(found);
+        }
     }
     None
 }

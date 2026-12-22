@@ -58,16 +58,18 @@ pub fn detect_ports() -> Vec<(String, String)> {
                 .collect()
         })
         .unwrap_or_default();
-    if ports.is_empty() && cfg!(unix)
-        && let Ok(entries) = std::fs::read_dir("/dev") {
-            for entry in entries.flatten() {
-                let name = entry.file_name().to_string_lossy().into_owned();
-                let usual = ["ttyUSB", "ttyACM", "ttyAMA", "cu.usb", "cu.serial", "cu.wch"];
-                if usual.iter().any(|prefix| name.starts_with(prefix)) {
-                    ports.push((format!("/dev/{name}"), String::new()));
-                }
+    if ports.is_empty()
+        && cfg!(unix)
+        && let Ok(entries) = std::fs::read_dir("/dev")
+    {
+        for entry in entries.flatten() {
+            let name = entry.file_name().to_string_lossy().into_owned();
+            let usual = ["ttyUSB", "ttyACM", "ttyAMA", "cu.usb", "cu.serial", "cu.wch"];
+            if usual.iter().any(|prefix| name.starts_with(prefix)) {
+                ports.push((format!("/dev/{name}"), String::new()));
             }
         }
+    }
     ports.sort();
     ports
 }
@@ -152,12 +154,13 @@ impl Backend for SerialBackend {
             }
             Control::Break => {
                 if port.set_break().is_ok()
-                    && let Ok(other) = port.try_clone() {
-                        std::thread::spawn(move || {
-                            std::thread::sleep(Duration::from_millis(250));
-                            let _ = other.clear_break();
-                        });
-                    }
+                    && let Ok(other) = port.try_clone()
+                {
+                    std::thread::spawn(move || {
+                        std::thread::sleep(Duration::from_millis(250));
+                        let _ = other.clear_break();
+                    });
+                }
             }
         }
     }

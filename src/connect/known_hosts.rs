@@ -4,8 +4,8 @@ use crate::i18n::t;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
-use base64::engine::general_purpose::{STANDARD, STANDARD_NO_PAD};
 use base64::Engine;
+use base64::engine::general_purpose::{STANDARD, STANDARD_NO_PAD};
 use sha2::{Digest, Sha256};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -39,9 +39,10 @@ impl KnownHost {
 fn split_endpoint(token: &str) -> (String, u16) {
     if let Some(rest) = token.strip_prefix('[')
         && let Some((host, port)) = rest.split_once("]:")
-            && let Ok(port) = port.parse() {
-                return (host.to_string(), port);
-            }
+        && let Ok(port) = port.parse()
+    {
+        return (host.to_string(), port);
+    }
     (token.to_string(), 22)
 }
 
@@ -159,10 +160,7 @@ pub fn remove(path: &Path, entry: &KnownHost) -> std::io::Result<usize> {
     let position = if lines.get(entry.index) == Some(&entry.raw) {
         entry.index
     } else {
-        lines
-            .iter()
-            .position(|l| *l == entry.raw)
-            .ok_or_else(|| std::io::Error::new(std::io::ErrorKind::NotFound, t("err-known-hosts-gone")))?
+        lines.iter().position(|l| *l == entry.raw).ok_or_else(|| std::io::Error::new(std::io::ErrorKind::NotFound, t("err-known-hosts-gone")))?
     };
     lines.remove(position);
     write_lines(path, &lines)?;
@@ -179,11 +177,7 @@ pub fn insert(path: &Path, index: usize, raw: &str) -> std::io::Result<()> {
 
 /// Entradas legibles que cubren `host:port`.
 pub fn entries_for(entries: &[KnownHost], host: &str, port: u16) -> Vec<KnownHost> {
-    entries
-        .iter()
-        .filter(|e| e.endpoints().iter().any(|(h, p)| h.eq_ignore_ascii_case(host) && *p == port))
-        .cloned()
-        .collect()
+    entries.iter().filter(|e| e.endpoints().iter().any(|(h, p)| h.eq_ignore_ascii_case(host) && *p == port)).cloned().collect()
 }
 
 #[cfg(test)]
@@ -193,7 +187,9 @@ mod tests {
     const ED: &str = "AAAAC3NzaC1lZDI1NTE5AAAAIJdZxbzb4tAbnK6TrIehUXW7Z5jpMDnBlbRiDyF8Q4fS";
 
     fn sample() -> String {
-        format!("# comentario\n\nexample.com,10.0.0.5 ssh-ed25519 {ED}\n[srv.test]:2222 ssh-ed25519 {ED} nota\n|1|c2FsdA==|aGFzaA== ssh-ed25519 {ED}\n@revoked old.test ssh-ed25519 {ED}\n")
+        format!(
+            "# comentario\n\nexample.com,10.0.0.5 ssh-ed25519 {ED}\n[srv.test]:2222 ssh-ed25519 {ED} nota\n|1|c2FsdA==|aGFzaA== ssh-ed25519 {ED}\n@revoked old.test ssh-ed25519 {ED}\n"
+        )
     }
 
     #[test]

@@ -1,7 +1,7 @@
 //! Resultado de los diálogos y de la página de ajustes.
 
-use crate::i18n::t;
 use super::*;
+use crate::i18n::t;
 
 impl App {
     pub(super) fn handle_dialog(&mut self, ctx: &egui::Context) {
@@ -10,12 +10,13 @@ impl App {
 
         // El idioma y el tema de la guía se aplican según se eligen.
         if let Dialog::Welcome(prompt) = &dialog
-            && (prompt.language != self.settings.language || prompt.theme != self.settings.theme || prompt.ansi != self.settings.ansi) {
-                self.settings.language = prompt.language;
-                self.settings.theme = prompt.theme;
-                self.settings.ansi = prompt.ansi;
-                self.apply_settings();
-            }
+            && (prompt.language != self.settings.language || prompt.theme != self.settings.theme || prompt.ansi != self.settings.ansi)
+        {
+            self.settings.language = prompt.language;
+            self.settings.theme = prompt.theme;
+            self.settings.ansi = prompt.ansi;
+            self.apply_settings();
+        }
 
         match (outcome, dialog) {
             (Outcome::Submit, Dialog::Welcome(prompt)) => self.finish_welcome(prompt, true),
@@ -35,7 +36,25 @@ impl App {
             (Outcome::Submit, Dialog::RestoreSession(prompt)) => self.answer_restore(true, prompt.remember),
             (Outcome::Submit, Dialog::Import(prompt)) => self.apply_import(prompt),
             (outcome, Dialog::Update(prompt)) => self.answer_update(outcome, prompt),
-            (Outcome::Cancel, Dialog::Import(_) | Dialog::Secret(_) | Dialog::ConfirmContainer(_) | Dialog::Unlock(_) | Dialog::Edit(_) | Dialog::Error(_) | Dialog::HostKeyChanged(_) | Dialog::About | Dialog::ConfirmClose(_) | Dialog::ConfirmPaste(_) | Dialog::TelnetWarning(_) | Dialog::Snippet(_) | Dialog::SnippetVars(_) | Dialog::ConfirmReset(_) | Dialog::Password(_) | Dialog::ConfirmTypePassword(_)) => {}
+            (
+                Outcome::Cancel,
+                Dialog::Import(_)
+                | Dialog::Secret(_)
+                | Dialog::ConfirmContainer(_)
+                | Dialog::Unlock(_)
+                | Dialog::Edit(_)
+                | Dialog::Error(_)
+                | Dialog::HostKeyChanged(_)
+                | Dialog::About
+                | Dialog::ConfirmClose(_)
+                | Dialog::ConfirmPaste(_)
+                | Dialog::TelnetWarning(_)
+                | Dialog::Snippet(_)
+                | Dialog::SnippetVars(_)
+                | Dialog::ConfirmReset(_)
+                | Dialog::Password(_)
+                | Dialog::ConfirmTypePassword(_),
+            ) => {}
             (Outcome::Cancel, dialog) => self.dialog = Some(dialog),
             (Outcome::Submit, Dialog::Prompt(request, answers)) => {
                 let _ = request.reply.send(Some(answers));
@@ -74,8 +93,7 @@ impl App {
                             let task_status = status.clone();
                             let (events, wake) = (self.events_tx.clone(), self.wake());
                             self.runtime.spawn(async move {
-                                let result =
-                                    ssh::test_connection(&connection, &credentials, events, wake.clone(), ssh::default_known_hosts()).await;
+                                let result = ssh::test_connection(&connection, &credentials, events, wake.clone(), ssh::default_known_hosts()).await;
                                 *task_status.lock().unwrap() = match result {
                                     Ok(message) => TestState::Ok(message),
                                     Err(error) => TestState::Failed(format!("{error:#}")),
@@ -147,10 +165,11 @@ impl App {
             }
             (Outcome::Delete, Dialog::ConfirmReset(then)) => {
                 if let Some(master) = self.active_master()
-                    && let Err(error) = master.reset() {
-                        self.dialog = Some(Dialog::failure(t("dialog-flow-no-se-pudieron-borrar-los"), format!("{error:#}")));
-                        return;
-                    }
+                    && let Err(error) = master.reset()
+                {
+                    self.dialog = Some(Dialog::failure(t("dialog-flow-no-se-pudieron-borrar-los"), format!("{error:#}")));
+                    return;
+                }
                 self.ask_unlock(then);
             }
             (Outcome::ResetMasterKey, Dialog::Unlock(prompt)) => self.dialog = Some(Dialog::ConfirmReset(prompt.then)),

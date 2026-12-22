@@ -7,7 +7,7 @@ use std::time::Duration;
 
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpStream;
-use tokio::sync::mpsc::{unbounded_channel, UnboundedSender};
+use tokio::sync::mpsc::{UnboundedSender, unbounded_channel};
 
 use crate::data::store::{Connection, Encoding, Protocol, TelnetOptions};
 use crate::terminal::term::{Backend, Feed};
@@ -131,10 +131,9 @@ impl Telnet {
                     reply.extend([IAC, WONT, option]);
                 }
             }
-            DONT
-                if self.us.remove(&option) => {
-                    reply.extend([IAC, WONT, option]);
-                }
+            DONT if self.us.remove(&option) => {
+                reply.extend([IAC, WONT, option]);
+            }
             _ => {}
         }
     }
@@ -258,11 +257,7 @@ impl Telnet {
     /// Avisa del nuevo tamaño si el servidor pidió NAWS.
     pub fn resize(&mut self, cols: u16, rows: u16) -> Vec<u8> {
         self.size = (cols, rows);
-        if self.options.negotiate && self.us.contains(&OPT_NAWS) {
-            self.naws()
-        } else {
-            Vec::new()
-        }
+        if self.options.negotiate && self.us.contains(&OPT_NAWS) { self.naws() } else { Vec::new() }
     }
 }
 

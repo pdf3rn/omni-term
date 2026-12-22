@@ -1,7 +1,7 @@
 //! Avisos temporales con «Deshacer».
 
-use crate::i18n::t;
 use super::*;
+use crate::i18n::t;
 
 impl App {
     /// Aviso breve, sin acción.
@@ -47,30 +47,30 @@ impl App {
             ctx.request_repaint_after(Duration::from_millis(100));
         }
 
-        egui::Area::new(egui::Id::NULL.with("toasts"))
-            .anchor(Align2::RIGHT_BOTTOM, [-16.0, -16.0])
-            .order(egui::Order::Tooltip)
-            .show(ctx, |ui| {
-                ui.spacing_mut().item_spacing.y = 8.0;
-                for (index, toast) in self.toasts.iter().enumerate().rev() {
-                    let fading_out = toast.born.elapsed() >= TOAST_LIFETIME;
-                    let opacity = ctx.animate_value_with_time(egui::Id::NULL.with(("toast", toast.id)), if fading_out { 0.0 } else { 1.0 }, 0.15);
-                    ui.scope(|ui| {
-                        ui.set_opacity(opacity);
-                        Frame::popup(ui.style()).inner_margin(Margin::symmetric(14, 10)).show(ui, |ui| {
-                            ui.horizontal(|ui| {
-                                ui.label(&toast.text);
-                                if toast.undo.is_some() && crate::ui::kit::button_with(ui, Button::new(RichText::new(t("toasts-deshacer")).color(theme::accent())), crate::ui::kit::Variant::Ghost).clicked() {
-                                    undone = Some(index);
-                                }
-                                if ui.add(Button::new(icons::X).frame(false)).on_hover_text(t("pane-cerrar")).clicked() {
-                                    dismissed = Some(index);
-                                }
-                            });
+        egui::Area::new(egui::Id::NULL.with("toasts")).anchor(Align2::RIGHT_BOTTOM, [-16.0, -16.0]).order(egui::Order::Tooltip).show(ctx, |ui| {
+            ui.spacing_mut().item_spacing.y = 8.0;
+            for (index, toast) in self.toasts.iter().enumerate().rev() {
+                let fading_out = toast.born.elapsed() >= TOAST_LIFETIME;
+                let opacity = ctx.animate_value_with_time(egui::Id::NULL.with(("toast", toast.id)), if fading_out { 0.0 } else { 1.0 }, 0.15);
+                ui.scope(|ui| {
+                    ui.set_opacity(opacity);
+                    Frame::popup(ui.style()).inner_margin(Margin::symmetric(14, 10)).show(ui, |ui| {
+                        ui.horizontal(|ui| {
+                            ui.label(&toast.text);
+                            if toast.undo.is_some()
+                                && crate::ui::kit::button_with(ui, Button::new(RichText::new(t("toasts-deshacer")).color(theme::accent())), crate::ui::kit::Variant::Ghost)
+                                    .clicked()
+                            {
+                                undone = Some(index);
+                            }
+                            if ui.add(Button::new(icons::X).frame(false)).on_hover_text(t("pane-cerrar")).clicked() {
+                                dismissed = Some(index);
+                            }
                         });
                     });
-                }
-            });
+                });
+            }
+        });
 
         if let Some(index) = undone {
             let toast = self.toasts.remove(index);
@@ -125,11 +125,19 @@ impl App {
 
 /// Cómo deshacer lo que mostró un aviso.
 pub(super) enum Undo {
-    Connection { connection: Connection, forwards: Vec<Forward>, dependents: Vec<i64> },
+    Connection {
+        connection: Connection,
+        forwards: Vec<Forward>,
+        dependents: Vec<i64>,
+    },
     Snippet(Snippet),
     Password(store::SavedPassword),
     /// Entorno y color anteriores de una conexión movida de grupo.
-    Environment { id: i64, env: Option<String>, color: Option<u8> },
+    Environment {
+        id: i64,
+        env: Option<String>,
+        color: Option<u8>,
+    },
     /// Líneas de `known_hosts` borradas: posición y texto.
     KnownHosts(Vec<(usize, String)>),
 }

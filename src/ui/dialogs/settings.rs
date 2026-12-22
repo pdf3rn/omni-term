@@ -1,7 +1,7 @@
 //! Página de ajustes: secciones, atajos y hosts conocidos.
 
-use crate::i18n::t;
 use super::*;
+use crate::i18n::t;
 
 #[derive(Clone, Copy, Default, PartialEq, Eq)]
 pub enum SettingsTab {
@@ -117,7 +117,15 @@ pub struct PasswordsPage<'a> {
 pub(super) const SETTINGS_MAX_WIDTH: f32 = 720.0;
 
 /// Página de ajustes de una pestaña: lista de secciones a la izquierda y el contenido a la derecha.
-pub fn settings_page(ui: &mut egui::Ui, tab: &mut SettingsTab, settings: &mut Settings, secrets: &mut SecretsChoice, hosts: &mut KnownHostsView, connections: &[Connection], passwords: PasswordsPage<'_>) {
+pub fn settings_page(
+    ui: &mut egui::Ui,
+    tab: &mut SettingsTab,
+    settings: &mut Settings,
+    secrets: &mut SecretsChoice,
+    hosts: &mut KnownHostsView,
+    connections: &[Connection],
+    passwords: PasswordsPage<'_>,
+) {
     ui.horizontal_top(|ui| {
         ui.spacing_mut().item_spacing = egui::vec2(8.0, 4.0);
         ui.vertical(|ui| {
@@ -156,7 +164,15 @@ pub fn settings_page(ui: &mut egui::Ui, tab: &mut SettingsTab, settings: &mut Se
     });
 }
 
-pub(super) fn settings_content(ui: &mut egui::Ui, tab: SettingsTab, settings: &mut Settings, secrets: &mut SecretsChoice, hosts: &mut KnownHostsView, connections: &[Connection], passwords: PasswordsPage<'_>) {
+pub(super) fn settings_content(
+    ui: &mut egui::Ui,
+    tab: SettingsTab,
+    settings: &mut Settings,
+    secrets: &mut SecretsChoice,
+    hosts: &mut KnownHostsView,
+    connections: &[Connection],
+    passwords: PasswordsPage<'_>,
+) {
     if tab == SettingsTab::Passwords {
         passwords_body(ui, passwords);
         return;
@@ -336,7 +352,11 @@ pub(super) const DEFAULT_FONT: &str = "JetBrains Mono (incluida)";
 /// Botón con la fuente actual que abre una lista con búsqueda de las monoespaciadas instaladas.
 pub(super) fn font_picker(ui: &mut egui::Ui, family: &mut Option<String>) {
     let current = family.clone().unwrap_or_else(|| DEFAULT_FONT.to_string());
-    let button = crate::ui::kit::button_with(ui, egui::Button::new(format!("{current}  {}", crate::ui::icons::CARET_DOWN)).min_size(egui::vec2(0.0, theme::height::FIELD)), crate::ui::kit::Variant::Secondary);
+    let button = crate::ui::kit::button_with(
+        ui,
+        egui::Button::new(format!("{current}  {}", crate::ui::icons::CARET_DOWN)).min_size(egui::vec2(0.0, theme::height::FIELD)),
+        crate::ui::kit::Variant::Secondary,
+    );
     egui::Popup::menu(&button).show(|ui| {
         ui.set_width(300.0);
         // Filas compactas y con el mismo margen que el buscador (los valores por defecto de egui son para botones).
@@ -356,11 +376,10 @@ pub(super) fn font_picker(ui: &mut egui::Ui, family: &mut Option<String>) {
         egui::ScrollArea::vertical().max_height(260.0).auto_shrink([false, true]).show(ui, |ui| {
             // Deja sitio a la barra de desplazamiento flotante para que no tape el final de las filas.
             ui.set_max_width(ui.available_width() - 10.0);
-            if (needle.is_empty() || DEFAULT_FONT.to_lowercase().contains(&needle))
-                && ui.selectable_label(family.is_none(), DEFAULT_FONT).hand().clicked() {
-                    *family = None;
-                    ui.close();
-                }
+            if (needle.is_empty() || DEFAULT_FONT.to_lowercase().contains(&needle)) && ui.selectable_label(family.is_none(), DEFAULT_FONT).hand().clicked() {
+                *family = None;
+                ui.close();
+            }
             for name in families.iter().filter(|n| needle.is_empty() || n.to_lowercase().contains(&needle)) {
                 if ui.selectable_label(family.as_deref() == Some(name.as_str()), name).hand().clicked() {
                     *family = Some(name.clone());
@@ -426,7 +445,11 @@ pub(super) fn known_hosts_body(ui: &mut egui::Ui, view: &mut KnownHostsView, con
     view.ensure_loaded();
     crate::ui::kit::search_field(ui, &mut view.query, t("settings-buscar-por-host-conexion-o"), f32::INFINITY);
     if view.error.is_none() && !view.entries.is_empty() {
-        ui.label(RichText::new(crate::tf!("settings-known-hosts-count", "n" => view.entries.len(), "path" => crate::connect::ssh::default_known_hosts().display().to_string())).small().color(theme::subtext()));
+        ui.label(
+            RichText::new(crate::tf!("settings-known-hosts-count", "n" => view.entries.len(), "path" => crate::connect::ssh::default_known_hosts().display().to_string()))
+                .small()
+                .color(theme::subtext()),
+        );
     }
     ui.add_space(theme::space::S);
     if let Some(error) = &view.error {
@@ -460,7 +483,13 @@ pub(super) fn known_hosts_body(ui: &mut egui::Ui, view: &mut KnownHostsView, con
             if entry.hashed { theme::subtext() } else { theme::text() },
         );
         if let Some(connection) = connection {
-            ui.painter().text(egui::pos2(title.max.x + 10.0, rect.min.y + 15.0), egui::Align2::LEFT_CENTER, &connection.name, FontId::proportional(theme::size::SMALL), theme::accent());
+            ui.painter().text(
+                egui::pos2(title.max.x + 10.0, rect.min.y + 15.0),
+                egui::Align2::LEFT_CENTER,
+                &connection.name,
+                FontId::proportional(theme::size::SMALL),
+                theme::accent(),
+            );
         }
         let short: String = entry.fingerprint.chars().take(28).collect();
         ui.painter().text(

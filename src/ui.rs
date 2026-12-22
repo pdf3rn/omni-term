@@ -15,6 +15,8 @@ mod connecting;
 mod dialog_flow;
 mod empty;
 mod library;
+#[cfg(target_os = "macos")]
+mod native_menu;
 mod pane_drag;
 mod passwords;
 mod secrets_flow;
@@ -26,42 +28,42 @@ mod tabs;
 mod toasts;
 mod updates;
 mod window;
-#[cfg(target_os = "macos")]
-mod native_menu;
 
 pub use self::appearance::strong_family;
-use crate::i18n::t;
 use self::appearance::{install_fonts, install_visuals};
 use self::empty::EmptyAction;
-use self::sidebar::{group_environment, PINNED_LABEL};
-use self::tabs::{tunnel_line, Body, Tab};
+use self::sidebar::{PINNED_LABEL, group_environment};
+use self::tabs::{Body, Tab, tunnel_line};
 use self::toasts::{Cleanup, Toast, Undo};
+use crate::i18n::t;
 
 use std::collections::{HashMap, HashSet, VecDeque};
-use std::time::Duration;
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
 use eframe::egui::{
-    self, Align2, Button, Color32, CornerRadius, FontData, FontDefinitions, FontFamily, FontId, Frame, Margin,
-    Key, Modifiers, Panel, Pos2, Rect, RichText, Sense, Stroke, TextStyle, Vec2, ViewportCommand,
+    self, Align2, Button, Color32, CornerRadius, FontData, FontDefinitions, FontFamily, FontId, Frame, Key, Margin, Modifiers, Panel, Pos2, Rect, RichText, Sense, Stroke,
+    TextStyle, Vec2, ViewportCommand,
 };
 use zeroize::Zeroizing;
 
-use crate::containers::view::{self, ContainersView};
 use self::cursor::HandExt;
-use crate::containers::docker;
-use self::dialogs::{CloseAction, CloseConfirm, ConnForm, Dialog, ErrorInfo, Outcome, PaneTarget, Pending, Purpose, Retry, SecretPrompt, SnippetForm, TestState, UnlockPrompt, VarsPrompt};
-use crate::terminal::layout::{Dir, Side, Tree};
-use crate::files::explorer::Explorer;
-use crate::connect::known_hosts;
+use self::dialogs::{
+    CloseAction, CloseConfirm, ConnForm, Dialog, ErrorInfo, Outcome, PaneTarget, Pending, Purpose, Retry, SecretPrompt, SnippetForm, TestState, UnlockPrompt, VarsPrompt,
+};
 use self::palette::{Command, Palette, Target};
-use crate::terminal::pane::{self, bold_family, Pane, PaneRequest, PADDING};
-use crate::data::settings::{CursorChoice, Settings, StartupChoice, ThemeChoice, DEFAULT_FONT_SIZE, MAX_FONT_SIZE, MIN_FONT_SIZE};
-use crate::data::secrets::{account_for, KeyringStore, MasterKeyStore, MigrateFrom, SecretError, SecretKind, SecretStore, Secrets};
+use crate::connect::known_hosts;
 use crate::connect::ssh::{self, Credentials, JumpHost, TunnelState, Tunnels, UiEvent};
-use crate::data::store::{self, Auth, Connection, Forward, Protocol, SavedTab, Snippet, Store, TabKind};
 use crate::connect::telnet;
+use crate::containers::docker;
+use crate::containers::view::{self, ContainersView};
+use crate::data::secrets::{KeyringStore, MasterKeyStore, MigrateFrom, SecretError, SecretKind, SecretStore, Secrets, account_for};
+use crate::data::settings::{CursorChoice, DEFAULT_FONT_SIZE, MAX_FONT_SIZE, MIN_FONT_SIZE, Settings, StartupChoice, ThemeChoice};
+use crate::data::store::{self, Auth, Connection, Forward, Protocol, SavedTab, Snippet, Store, TabKind};
+use crate::files::explorer::Explorer;
+use crate::terminal::layout::{Dir, Side, Tree};
+use crate::terminal::pane::{self, PADDING, Pane, PaneRequest, bold_family};
 use crate::terminal::term::{self, Session, TermOptions};
 
 /// Píxeles que desplaza una muesca de la rueda del ratón en listas y paneles (egui trae 40, menos que una fila de la barra lateral).
@@ -378,7 +380,6 @@ impl App {
         let ctx = self.ctx.clone();
         Arc::new(move || ctx.request_repaint())
     }
-
 }
 
 fn now_secs() -> u64 {

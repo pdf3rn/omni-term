@@ -2,9 +2,9 @@
 
 use std::sync::atomic::Ordering;
 
+use self::dialogs::{UpdatePrompt, UpdateStage};
 use super::*;
 use crate::update::{self, Applied, Progress, Release};
-use self::dialogs::{UpdatePrompt, UpdateStage};
 
 const LAST_CHECK: &str = "update.last_check";
 const SKIPPED: &str = "update.skipped";

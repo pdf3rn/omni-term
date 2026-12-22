@@ -8,11 +8,17 @@ use crate::update::{Manual, Plan, Release};
 #[derive(Clone, Debug, PartialEq)]
 pub enum UpdateStage {
     Offer,
-    Downloading { done: u64, total: u64 },
+    Downloading {
+        done: u64,
+        total: u64,
+    },
     Installing,
     Failed(String),
     /// Instalada; `tabs` son las pestañas que cerrará el reinicio.
-    Ready { tabs: usize, installer: bool },
+    Ready {
+        tabs: usize,
+        installer: bool,
+    },
 }
 
 pub struct UpdatePrompt {
@@ -31,7 +37,9 @@ pub(super) fn update_spec(prompt: &UpdatePrompt) -> Spec {
         }
         UpdateStage::Downloading { .. } => spec(t("update-downloading-title")).cancel(t("update-hide")).extra(t("update-cancel-download")),
         UpdateStage::Installing => spec(t("update-downloading-title")).cancel(t("update-hide")),
-        UpdateStage::Failed(error) => spec(t("update-failed-title")).icon(DialogIcon::Warning).accept(t("update-retry")).cancel(t("pane-cerrar")).status(error.clone(), theme::red()),
+        UpdateStage::Failed(error) => {
+            spec(t("update-failed-title")).icon(DialogIcon::Warning).accept(t("update-retry")).cancel(t("pane-cerrar")).status(error.clone(), theme::red())
+        }
         UpdateStage::Ready { .. } => spec(t("update-ready-title")).icon(DialogIcon::Info).accept(t("update-restart-now")).cancel(t("update-on-close")),
     }
 }

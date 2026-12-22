@@ -5,12 +5,12 @@ use std::sync::mpsc as std_mpsc;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use anyhow::{anyhow, bail, Context};
+use anyhow::{Context, anyhow, bail};
 use russh::client::{self, AuthResult, Handle, Handler, KeyboardInteractiveAuthResponse};
+use russh::client::{ChannelOpenHandle, Msg, Session as ClientSession};
 use russh::keys::agent::client::AgentClient;
 use russh::keys::known_hosts::check_known_hosts_path;
 use russh::keys::{HashAlg, PrivateKeyWithHashAlg, PublicKeyOrCertificate};
-use russh::client::{ChannelOpenHandle, Msg, Session as ClientSession};
 use russh::{Channel, ChannelMsg, MethodKind};
 use tokio::sync::{mpsc, oneshot};
 use zeroize::Zeroizing;
@@ -51,11 +51,7 @@ pub struct HostKeyChange {
 impl HostKeyChange {
     /// Comando que borra la huella antigua de `known_hosts`.
     pub fn forget_command(&self) -> String {
-        if self.port == 22 {
-            format!("ssh-keygen -R {}", self.host)
-        } else {
-            format!("ssh-keygen -R \"[{}]:{}\"", self.host, self.port)
-        }
+        if self.port == 22 { format!("ssh-keygen -R {}", self.host) } else { format!("ssh-keygen -R \"[{}]:{}\"", self.host, self.port) }
     }
 }
 
@@ -99,12 +95,7 @@ pub struct TunnelStatus {
 pub type Tunnels = Arc<Mutex<Vec<TunnelStatus>>>;
 
 pub fn new_tunnels(forwards: &[Forward]) -> Tunnels {
-    Arc::new(Mutex::new(
-        forwards
-            .iter()
-            .map(|forward| TunnelStatus { forward: forward.clone(), state: TunnelState::Starting, served: 0 })
-            .collect(),
-    ))
+    Arc::new(Mutex::new(forwards.iter().map(|forward| TunnelStatus { forward: forward.clone(), state: TunnelState::Starting, served: 0 }).collect()))
 }
 
 fn set_state(tunnels: &Tunnels, index: usize, state: TunnelState) {
@@ -210,21 +201,15 @@ impl Handler for Client {
                 if self.events.send(UiEvent::HostKeyChanged(change)).is_ok() {
                     (self.wake)();
                 }
-                *self.rejection.lock().unwrap() =
-                    Some(crate::tf!("err-ssh-fingerprint-changed", "line" => line as i64));
+                *self.rejection.lock().unwrap() = Some(crate::tf!("err-ssh-fingerprint-changed", "line" => line as i64));
                 return Ok(false);
             }
             Ok(false) | Err(_) => {}
         }
 
         let (reply, answer) = oneshot::channel();
-        let request = HostKeyRequest {
-            host: self.host.clone(),
-            port: self.port,
-            algorithm: key.algorithm().to_string(),
-            fingerprint: key.fingerprint(HashAlg::Sha256).to_string(),
-            reply,
-        };
+        let request =
+            HostKeyRequest { host: self.host.clone(), port: self.port, algorithm: key.algorithm().to_string(), fingerprint: key.fingerprint(HashAlg::Sha256).to_string(), reply };
         if self.events.send(UiEvent::HostKey(request)).is_err() {
             return Ok(false);
         }
@@ -254,10 +239,7 @@ impl Handler for Client {
     ) -> Result<(), Self::Error> {
         let target = {
             let remote = self.remote.lock().unwrap();
-            remote
-                .iter()
-                .find(|t| t.bind_port == connected_port)
-                .map(|t| (t.dest_host.clone(), t.dest_port, t.index))
+            remote.iter().find(|t| t.bind_port == connected_port).map(|t| (t.dest_host.clone(), t.dest_port, t.index))
         };
         let Some((dest_host, dest_port, index)) = target else {
             eprintln!("conexión remota inesperada en {connected_address}:{connected_port}");
@@ -284,16 +266,7 @@ pub async fn test_connection(
     wake: Arc<dyn Fn() + Send + Sync>,
     known_hosts: std::path::PathBuf,
 ) -> anyhow::Result<String> {
-    let session = establish(
-        connection,
-        credentials,
-        events,
-        wake,
-        known_hosts,
-        Arc::new(Mutex::new(Vec::new())),
-        new_tunnels(&[]),
-    )
-    .await?;
+    let session = establish(connection, credentials, events, wake, known_hosts, Arc::new(Mutex::new(Vec::new())), new_tunnels(&[])).await?;
     let _ = session.disconnect(russh::Disconnect::ByApplication, "", "es").await;
     Ok(crate::tf!("err-ssh-test-ok", "user" => connection.user.to_string(), "host" => connection.host.to_string(), "port" => connection.port as i64))
 }
@@ -353,17 +326,10 @@ impl SshLink {
             bail!("{reason}");
         }
         let connection = &self.target.connection;
-        let opened = establish(
-            connection,
-            &self.target.credentials,
-            self.events.clone(),
-            self.wake.clone(),
-            self.known_hosts.clone(),
-            Arc::new(Mutex::new(Vec::new())),
-            new_tunnels(&[]),
-        )
-        .await
-        .with_context(|| crate::tf!("err-ssh-connecting", "name" => connection.name.to_string()));
+        let opened =
+            establish(connection, &self.target.credentials, self.events.clone(), self.wake.clone(), self.known_hosts.clone(), Arc::new(Mutex::new(Vec::new())), new_tunnels(&[]))
+                .await
+                .with_context(|| crate::tf!("err-ssh-connecting", "name" => connection.name.to_string()));
         match opened {
             Ok(session) => {
                 let session = Arc::new(session);
@@ -393,9 +359,10 @@ impl SshLink {
     /// Permite volver a conectar en el próximo uso. Si ahora mismo se está conectando, no hace falta.
     pub fn reconnect(&self) {
         if let Ok(mut state) = self.state.try_lock()
-            && !matches!(&*state, LinkState::Up(session) if !session.is_closed()) {
-                *state = LinkState::Idle;
-            }
+            && !matches!(&*state, LinkState::Up(session) if !session.is_closed())
+        {
+            *state = LinkState::Idle;
+        }
     }
 }
 
@@ -454,25 +421,14 @@ pub(crate) fn establish<'a>(
     tunnels: Tunnels,
 ) -> std::pin::Pin<Box<dyn std::future::Future<Output = anyhow::Result<Handle<Client>>> + Send + 'a>> {
     Box::pin(async move {
-        let config = Arc::new(client::Config {
-            keepalive_interval: Some(Duration::from_secs(30)),
-            ..Default::default()
-        });
+        let config = Arc::new(client::Config { keepalive_interval: Some(Duration::from_secs(30)), ..Default::default() });
 
         // Con ProxyJump, primero se conecta al servidor de salto (que puede tener otro salto).
         let via = match &credentials.jump {
             Some(jump) => {
-                let session = establish(
-                    &jump.connection,
-                    &jump.credentials,
-                    events.clone(),
-                    wake.clone(),
-                    known_hosts.clone(),
-                    Arc::new(Mutex::new(Vec::new())),
-                    new_tunnels(&[]),
-                )
-                .await
-                .with_context(|| crate::tf!("err-ssh-jumping", "name" => jump.connection.name.to_string()))?;
+                let session = establish(&jump.connection, &jump.credentials, events.clone(), wake.clone(), known_hosts.clone(), Arc::new(Mutex::new(Vec::new())), new_tunnels(&[]))
+                    .await
+                    .with_context(|| crate::tf!("err-ssh-jumping", "name" => jump.connection.name.to_string()))?;
                 Some(Arc::new(session))
             }
             None => None,
@@ -493,10 +449,7 @@ pub(crate) fn establish<'a>(
 
         let connected = match &via {
             Some(via) => {
-                let channel = via
-                    .channel_open_direct_tcpip(connection.host.clone(), connection.port as u32, "127.0.0.1", 0)
-                    .await
-                    .context(t("err-ssh-jump-tunnel"))?;
+                let channel = via.channel_open_direct_tcpip(connection.host.clone(), connection.port as u32, "127.0.0.1", 0).await.context(t("err-ssh-jump-tunnel"))?;
                 client::connect_stream(config, channel.into_stream(), handler).await
             }
             None => client::connect(config, (connection.host.as_str(), connection.port), handler).await,
@@ -527,9 +480,7 @@ async fn run(
     known_hosts: std::path::PathBuf,
     tunnels: Tunnels,
 ) -> anyhow::Result<()> {
-    feed.feed(
-        format!("Conectando a {}@{}:{}...\r\n", connection.user, connection.host, connection.port).as_bytes(),
-    );
+    feed.feed(format!("Conectando a {}@{}:{}...\r\n", connection.user, connection.host, connection.port).as_bytes());
 
     let remote = Arc::new(Mutex::new(Vec::new()));
     let session = establish(connection, &credentials, events, wake, known_hosts, remote.clone(), tunnels.clone()).await?;
@@ -541,10 +492,7 @@ async fn run(
     start_forwards(&session, &tunnels, &remote, &mut tasks).await;
 
     let mut channel = session.channel_open_session().await.context(t("err-ssh-open-channel"))?;
-    channel
-        .request_pty(true, "xterm-256color", cols as u32, rows as u32, 0, 0, &[])
-        .await
-        .context("solicitando PTY")?;
+    channel.request_pty(true, "xterm-256color", cols as u32, rows as u32, 0, 0, &[]).await.context("solicitando PTY")?;
     // Los servidores solo la aceptan con `AcceptEnv`; sin ella se ignora y no hay nada que hacer.
     let _ = channel.set_env(false, "COLORTERM", "truecolor").await;
     channel.request_shell(true).await.context(t("err-ssh-start-shell"))?;
@@ -580,12 +528,7 @@ async fn run(
     Ok(())
 }
 
-async fn start_forwards(
-    session: &Arc<Handle<Client>>,
-    tunnels: &Tunnels,
-    remote: &Arc<Mutex<Vec<RemoteTarget>>>,
-    tasks: &mut tokio::task::JoinSet<()>,
-) {
+async fn start_forwards(session: &Arc<Handle<Client>>, tunnels: &Tunnels, remote: &Arc<Mutex<Vec<RemoteTarget>>>, tasks: &mut tokio::task::JoinSet<()>) {
     let forwards: Vec<Forward> = tunnels.lock().unwrap().iter().map(|t| t.forward.clone()).collect();
     for (index, forward) in forwards.into_iter().enumerate() {
         match forward.kind {
@@ -596,17 +539,13 @@ async fn start_forwards(
                 tasks.spawn(dynamic_forward(session.clone(), tunnels.clone(), index, forward));
             }
             ForwardKind::Remote => {
-                remote.lock().unwrap().push(RemoteTarget {
-                    bind_port: forward.bind_port as u32,
-                    dest_host: forward.dest_host.clone(),
-                    dest_port: forward.dest_port,
-                    index,
-                });
+                remote.lock().unwrap().push(RemoteTarget { bind_port: forward.bind_port as u32, dest_host: forward.dest_host.clone(), dest_port: forward.dest_port, index });
                 match session.tcpip_forward(forward.bind_host.clone(), forward.bind_port as u32).await {
                     Ok(assigned) => {
                         // Con el puerto 0 el servidor elige uno libre y solo entonces lo devuelve: las conexiones
                         // que abra llegan con ese puerto, no con el 0 pedido.
-                        if forward.bind_port == 0 && assigned != 0
+                        if forward.bind_port == 0
+                            && assigned != 0
                             && let Some(target) = remote.lock().unwrap().iter_mut().find(|t| t.index == index)
                         {
                             target.bind_port = assigned;
@@ -615,11 +554,7 @@ async fn start_forwards(
                     }
                     Err(error) => {
                         remote.lock().unwrap().retain(|t| t.index != index);
-                        set_state(
-                            tunnels,
-                            index,
-                            TunnelState::Failed(crate::tf!("err-ssh-remote-forward", "error" => format!("{error}"))),
-                        );
+                        set_state(tunnels, index, TunnelState::Failed(crate::tf!("err-ssh-remote-forward", "error" => format!("{error}"))));
                     }
                 }
             }
@@ -643,9 +578,7 @@ async fn local_forward(session: Arc<Handle<Client>>, tunnels: Tunnels, index: us
         let dest_host = forward.dest_host.clone();
         let dest_port = forward.dest_port as u32;
         tokio::spawn(async move {
-            let opened = session
-                .channel_open_direct_tcpip(dest_host, dest_port, peer.ip().to_string(), peer.port() as u32)
-                .await;
+            let opened = session.channel_open_direct_tcpip(dest_host, dest_port, peer.ip().to_string(), peer.port() as u32).await;
             if let Ok(channel) = opened {
                 count_served(&tunnels, index);
                 pump(local, channel.into_stream()).await;
@@ -684,9 +617,7 @@ async fn dynamic_forward(session: Arc<Handle<Client>>, tunnels: Tunnels, index: 
         let tunnels = tunnels.clone();
         tokio::spawn(async move {
             let Ok((host, port)) = crate::connect::socks::handshake(&mut local).await else { return };
-            let opened = session
-                .channel_open_direct_tcpip(host, port as u32, peer.ip().to_string(), peer.port() as u32)
-                .await;
+            let opened = session.channel_open_direct_tcpip(host, port as u32, peer.ip().to_string(), peer.port() as u32).await;
             match opened {
                 Ok(channel) => {
                     if crate::connect::socks::reply(&mut local, crate::connect::socks::Reply::Succeeded).await.is_err() {
@@ -723,12 +654,7 @@ async fn connect_agent() -> anyhow::Result<DynAgent> {
     }
 }
 
-async fn authenticate(
-    session: &mut Handle<Client>,
-    connection: &Connection,
-    credentials: &Credentials,
-    ui: &PromptUi,
-) -> anyhow::Result<()> {
+async fn authenticate(session: &mut Handle<Client>, connection: &Connection, credentials: &Credentials, ui: &PromptUi) -> anyhow::Result<()> {
     let user = connection.user.clone();
     let first: Option<AuthResult> = match connection.auth {
         Auth::Interactive => None,
@@ -777,8 +703,7 @@ async fn authenticate(
             AuthResult::Failure { remaining_methods, partial_success } => {
                 // Segunda etapa (2FA) tras un primer método válido, o servidores que solo
                 // aceptan contraseña a través de keyboard-interactive.
-                let can_continue = remaining_methods.contains(&MethodKind::KeyboardInteractive)
-                    && (partial_success || connection.auth == Auth::Password);
+                let can_continue = remaining_methods.contains(&MethodKind::KeyboardInteractive) && (partial_success || connection.auth == Auth::Password);
                 if !can_continue {
                     bail!(t("err-ssh-auth-rejected"));
                 }
@@ -795,12 +720,7 @@ fn looks_like_password(prompt: &str) -> bool {
     prompt.contains("password") || prompt.contains("contraseña")
 }
 
-async fn keyboard_interactive(
-    session: &mut Handle<Client>,
-    user: &str,
-    saved_password: Option<&str>,
-    ui: &PromptUi,
-) -> anyhow::Result<()> {
+async fn keyboard_interactive(session: &mut Handle<Client>, user: &str, saved_password: Option<&str>, ui: &PromptUi) -> anyhow::Result<()> {
     let mut autofill = saved_password;
     let mut response = session.authenticate_keyboard_interactive_start(user.to_string(), None).await?;
     loop {
@@ -914,13 +834,7 @@ mod tests {
         });
         let free_port = || std::net::TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
         let (local_bind, remote_bind, socks_bind) = (free_port(), free_port(), free_port());
-        let forward = |kind, bind_port| Forward {
-            kind,
-            bind_host: "127.0.0.1".into(),
-            bind_port,
-            dest_host: "127.0.0.1".into(),
-            dest_port: hello_port,
-        };
+        let forward = |kind, bind_port| Forward { kind, bind_host: "127.0.0.1".into(), bind_port, dest_host: "127.0.0.1".into(), dest_port: hello_port };
         let forwards = vec![
             forward(ForwardKind::Local, local_bind),
             forward(ForwardKind::Remote, remote_bind),
@@ -931,9 +845,13 @@ mod tests {
         let tunnels_for_spawn = tunnels.clone();
         let handle = runtime.handle().clone();
         let hosts = known_hosts.clone();
-        let session = Session::start(80, 24, crate::terminal::term::TermOptions::default(), || {}, move |feed| {
-            Ok(spawn(&handle, connection, Credentials::default(), (80, 24), feed, events, Arc::new(|| {}), hosts, tunnels_for_spawn))
-        })
+        let session = Session::start(
+            80,
+            24,
+            crate::terminal::term::TermOptions::default(),
+            || {},
+            move |feed| Ok(spawn(&handle, connection, Credentials::default(), (80, 24), feed, events, Arc::new(|| {}), hosts, tunnels_for_spawn)),
+        )
         .unwrap();
 
         let deadline = Instant::now() + Duration::from_secs(15);
@@ -957,11 +875,7 @@ mod tests {
         let deadline = Instant::now() + Duration::from_secs(10);
         loop {
             let states: Vec<TunnelState> = tunnels.lock().unwrap().iter().map(|t| t.state.clone()).collect();
-            if states[0] == TunnelState::Active
-                && states[1] == TunnelState::Active
-                && matches!(states[2], TunnelState::Failed(_))
-                && states[3] == TunnelState::Active
-            {
+            if states[0] == TunnelState::Active && states[1] == TunnelState::Active && matches!(states[2], TunnelState::Failed(_)) && states[3] == TunnelState::Active {
                 break;
             }
             assert!(Instant::now() < deadline, "estado de túneles inesperado: {states:?}");
@@ -1025,9 +939,13 @@ mod tests {
         });
         let handle = runtime.handle().clone();
         let hosts = known_hosts.clone();
-        let second = Session::start(80, 24, crate::terminal::term::TermOptions::default(), || {}, move |feed| {
-            Ok(spawn(&handle, again, Credentials::default(), (80, 24), feed, events2, Arc::new(|| {}), hosts, new_tunnels(&[])))
-        })
+        let second = Session::start(
+            80,
+            24,
+            crate::terminal::term::TermOptions::default(),
+            || {},
+            move |feed| Ok(spawn(&handle, again, Credentials::default(), (80, 24), feed, events2, Arc::new(|| {}), hosts, new_tunnels(&[]))),
+        )
         .unwrap();
         let deadline = Instant::now() + Duration::from_secs(15);
         while !screen_text(&second).contains("Sesion iniciada") {
@@ -1172,17 +1090,7 @@ mod tests {
             };
             let credentials = Credentials::default();
             runtime.block_on(async {
-                establish(
-                    &connection,
-                    &credentials,
-                    events,
-                    Arc::new(|| {}),
-                    dir.join("known_hosts"),
-                    Arc::new(Mutex::new(Vec::new())),
-                    new_tunnels(&[]),
-                )
-                .await
-                .map(|_| ())
+                establish(&connection, &credentials, events, Arc::new(|| {}), dir.join("known_hosts"), Arc::new(Mutex::new(Vec::new())), new_tunnels(&[])).await.map(|_| ())
             })
         };
 

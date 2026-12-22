@@ -1,7 +1,7 @@
 //! La ventana: barra de título integrada, bordes, tamaño y posición.
 
-use crate::i18n::t;
 use super::*;
+use crate::i18n::t;
 
 impl App {
     /// Recuerda tamaño, posición y si estaba maximizada, para la próxima vez. El tamaño y la posición
@@ -77,7 +77,10 @@ impl App {
 
     /// Bordes redimensionables y marco fino de la ventana sin decoraciones.
     pub(super) fn window_frame(&self, ctx: &egui::Context) {
-        if crate::data::settings::NATIVE_CHROME || self.settings.system_titlebar || ctx.input(|i| i.viewport().maximized.unwrap_or(false) || i.viewport().fullscreen.unwrap_or(false)) {
+        if crate::data::settings::NATIVE_CHROME
+            || self.settings.system_titlebar
+            || ctx.input(|i| i.viewport().maximized.unwrap_or(false) || i.viewport().fullscreen.unwrap_or(false))
+        {
             return;
         }
         let rect = ctx.content_rect();
@@ -188,174 +191,179 @@ impl App {
         let mut chosen: Option<Command> = None;
         let mut connect: Option<Connection> = None;
         let (panel_height, margin) = if custom { (bar_height, Margin { left: 10, right: 0, top: 0, bottom: 0 }) } else { (30.0, Margin::symmetric(8, 3)) };
-        Panel::top("menubar")
-            .exact_size(panel_height)
-            .show_separator_line(false)
-            .frame(Frame::NONE.fill(theme::mantle()).inner_margin(margin))
-            .show(ui, |ui| {
-                ui.visuals_mut().widgets.inactive.weak_bg_fill = Color32::TRANSPARENT;
-                let sep = |ui: &mut egui::Ui| {
-                    ui.add_space(theme::space::XS);
-                    ui.separator();
-                    ui.add_space(theme::space::XS);
-                };
-                let mut item = |ui: &mut egui::Ui, label: &str, shortcut: &str, enabled: bool, command: Command| {
-                    compact_menu(ui);
-                    let mut button = Button::new(label);
-                    if !shortcut.is_empty() {
-                        button = button.shortcut_text(shortcuts::label(shortcut));
-                    }
-                    if ui.add_enabled(enabled, button).clicked() {
-                        chosen = Some(command);
-                        ui.close();
-                    }
-                };
-                let mut menus = |ui: &mut egui::Ui| {
-                    ui.menu_button(t("native-menu-archivo"), |ui| {
-                        ui.set_min_width(300.0);
-                        item(ui, t("native-menu-nueva-pestana-local"), "Ctrl+Shift+T", true, Command::NewTab);
-                        item(ui, t("native-menu-nueva-conexion"), "Ctrl+Shift+N", true, Command::NewConnection);
-                        item(ui, t("menu-importar-ssh-config"), "", true, Command::ImportConfig);
-                        sep(ui);
-                        item(ui, t("native-menu-cerrar-pestana"), "Ctrl+Shift+W", !self.tabs.is_empty(), Command::CloseTab);
-                        sep(ui);
-                        item(ui, t("sessions-ajustes"), "Ctrl+,", true, Command::Settings);
-                        item(ui, t("settings-hosts-conocidos"), "", true, Command::KnownHosts);
-                        sep(ui);
-                        item(ui, t("native-menu-salir"), "", true, Command::Quit);
-                    });
-                    ui.menu_button(t("settings-editar"), |ui| {
-                        ui.set_min_width(300.0);
-                        item(ui, t("pane-copiar"), "Ctrl+Shift+C", has_selection, Command::Copy);
-                        item(ui, t("pane-pegar"), "Ctrl+Shift+V", has_terminal, Command::Paste);
-                        item(ui, t("pane-escribir-contrasena"), "Ctrl+Alt+P", has_terminal, Command::TypePassword);
-                        item(ui, t("pane-seleccionar-todo"), "", has_terminal, Command::SelectAll);
-                        sep(ui);
-                        item(ui, t("settings-buscar-en-la-salida"), "Ctrl+Shift+F", has_terminal, Command::Search);
-                        item(ui, t("pane-guardar-seleccion-como-snippet"), "", has_selection, Command::SaveSnippet);
-                        sep(ui);
-                        item(ui, t("native-menu-contrasenas-guardadas"), "", true, Command::Passwords);
-                    });
-                    ui.menu_button(t("native-menu-ver"), |ui| {
-                        ui.set_min_width(300.0);
-                        item(ui, t("native-menu-barra-lateral"), "Ctrl+Shift+B", true, Command::ToggleSidebar);
-                        item(ui, t("settings-pantalla-completa"), "F11", true, Command::Fullscreen);
-                        sep(ui);
-                        item(ui, t("pane-dividir-a-la-derecha"), "Ctrl+Shift+D", has_terminal, Command::SplitRight);
-                        item(ui, t("pane-dividir-hacia-abajo"), "Ctrl+Shift+E", has_terminal, Command::SplitDown);
-                        item(ui, t("settings-ampliar-o-restaurar-el-panel"), "Ctrl+Shift+Z", has_terminal, Command::TogglePaneZoom);
-                        item(ui, t("native-menu-igualar-paneles"), "", has_terminal, Command::EqualizePanes);
-                        sep(ui);
-                        item(ui, t("native-menu-aumentar-la-letra"), "Ctrl+=", true, Command::ZoomIn);
-                        item(ui, t("native-menu-reducir-la-letra"), "Ctrl+−", true, Command::ZoomOut);
-                        item(ui, t("native-menu-restablecer-la-letra"), "Ctrl+0", true, Command::ZoomReset);
-                        sep(ui);
-                        item(ui, t("native-menu-tema-oscuro"), "", true, Command::ThemeDark);
-                        item(ui, t("native-menu-tema-claro"), "", true, Command::ThemeLight);
-                        item(ui, t("native-menu-tema-del-sistema"), "", true, Command::ThemeSystem);
-                    });
-                    ui.menu_button(t("native-menu-ir"), |ui| {
-                        ui.set_min_width(300.0);
-                        item(ui, t("settings-paleta-de-comandos"), "Ctrl+Shift+P", true, Command::Palette);
-                        sep(ui);
-                        item(ui, t("native-menu-pestana-siguiente"), "Ctrl+Tab", several, Command::NextTab);
-                        item(ui, t("native-menu-pestana-anterior"), "Ctrl+Shift+Tab", several, Command::PrevTab);
-                        item(ui, t("native-menu-explorador-de-archivos-de-esta"), "", on_connection, Command::Files);
-                        item(ui, t("conn-edit-contenedores"), "", true, Command::Containers);
-                        sep(ui);
-                        ui.add_enabled_ui(!recents.is_empty(), |ui| {
-                            ui.menu_button(t("native-menu-conexiones-recientes"), |ui| {
-                                compact_menu(ui);
-                                for connection in &recents {
-                                    let label = format!("{}   {}", connection.name, connection.target());
-                                    if ui.button(label).clicked() {
-                                        connect = Some(connection.clone());
-                                        ui.close();
-                                    }
+        Panel::top("menubar").exact_size(panel_height).show_separator_line(false).frame(Frame::NONE.fill(theme::mantle()).inner_margin(margin)).show(ui, |ui| {
+            ui.visuals_mut().widgets.inactive.weak_bg_fill = Color32::TRANSPARENT;
+            let sep = |ui: &mut egui::Ui| {
+                ui.add_space(theme::space::XS);
+                ui.separator();
+                ui.add_space(theme::space::XS);
+            };
+            let mut item = |ui: &mut egui::Ui, label: &str, shortcut: &str, enabled: bool, command: Command| {
+                compact_menu(ui);
+                let mut button = Button::new(label);
+                if !shortcut.is_empty() {
+                    button = button.shortcut_text(shortcuts::label(shortcut));
+                }
+                if ui.add_enabled(enabled, button).clicked() {
+                    chosen = Some(command);
+                    ui.close();
+                }
+            };
+            let mut menus = |ui: &mut egui::Ui| {
+                ui.menu_button(t("native-menu-archivo"), |ui| {
+                    ui.set_min_width(300.0);
+                    item(ui, t("native-menu-nueva-pestana-local"), "Ctrl+Shift+T", true, Command::NewTab);
+                    item(ui, t("native-menu-nueva-conexion"), "Ctrl+Shift+N", true, Command::NewConnection);
+                    item(ui, t("menu-importar-ssh-config"), "", true, Command::ImportConfig);
+                    sep(ui);
+                    item(ui, t("native-menu-cerrar-pestana"), "Ctrl+Shift+W", !self.tabs.is_empty(), Command::CloseTab);
+                    sep(ui);
+                    item(ui, t("sessions-ajustes"), "Ctrl+,", true, Command::Settings);
+                    item(ui, t("settings-hosts-conocidos"), "", true, Command::KnownHosts);
+                    sep(ui);
+                    item(ui, t("native-menu-salir"), "", true, Command::Quit);
+                });
+                ui.menu_button(t("settings-editar"), |ui| {
+                    ui.set_min_width(300.0);
+                    item(ui, t("pane-copiar"), "Ctrl+Shift+C", has_selection, Command::Copy);
+                    item(ui, t("pane-pegar"), "Ctrl+Shift+V", has_terminal, Command::Paste);
+                    item(ui, t("pane-escribir-contrasena"), "Ctrl+Alt+P", has_terminal, Command::TypePassword);
+                    item(ui, t("pane-seleccionar-todo"), "", has_terminal, Command::SelectAll);
+                    sep(ui);
+                    item(ui, t("settings-buscar-en-la-salida"), "Ctrl+Shift+F", has_terminal, Command::Search);
+                    item(ui, t("pane-guardar-seleccion-como-snippet"), "", has_selection, Command::SaveSnippet);
+                    sep(ui);
+                    item(ui, t("native-menu-contrasenas-guardadas"), "", true, Command::Passwords);
+                });
+                ui.menu_button(t("native-menu-ver"), |ui| {
+                    ui.set_min_width(300.0);
+                    item(ui, t("native-menu-barra-lateral"), "Ctrl+Shift+B", true, Command::ToggleSidebar);
+                    item(ui, t("settings-pantalla-completa"), "F11", true, Command::Fullscreen);
+                    sep(ui);
+                    item(ui, t("pane-dividir-a-la-derecha"), "Ctrl+Shift+D", has_terminal, Command::SplitRight);
+                    item(ui, t("pane-dividir-hacia-abajo"), "Ctrl+Shift+E", has_terminal, Command::SplitDown);
+                    item(ui, t("settings-ampliar-o-restaurar-el-panel"), "Ctrl+Shift+Z", has_terminal, Command::TogglePaneZoom);
+                    item(ui, t("native-menu-igualar-paneles"), "", has_terminal, Command::EqualizePanes);
+                    sep(ui);
+                    item(ui, t("native-menu-aumentar-la-letra"), "Ctrl+=", true, Command::ZoomIn);
+                    item(ui, t("native-menu-reducir-la-letra"), "Ctrl+−", true, Command::ZoomOut);
+                    item(ui, t("native-menu-restablecer-la-letra"), "Ctrl+0", true, Command::ZoomReset);
+                    sep(ui);
+                    item(ui, t("native-menu-tema-oscuro"), "", true, Command::ThemeDark);
+                    item(ui, t("native-menu-tema-claro"), "", true, Command::ThemeLight);
+                    item(ui, t("native-menu-tema-del-sistema"), "", true, Command::ThemeSystem);
+                });
+                ui.menu_button(t("native-menu-ir"), |ui| {
+                    ui.set_min_width(300.0);
+                    item(ui, t("settings-paleta-de-comandos"), "Ctrl+Shift+P", true, Command::Palette);
+                    sep(ui);
+                    item(ui, t("native-menu-pestana-siguiente"), "Ctrl+Tab", several, Command::NextTab);
+                    item(ui, t("native-menu-pestana-anterior"), "Ctrl+Shift+Tab", several, Command::PrevTab);
+                    item(ui, t("native-menu-explorador-de-archivos-de-esta"), "", on_connection, Command::Files);
+                    item(ui, t("conn-edit-contenedores"), "", true, Command::Containers);
+                    sep(ui);
+                    ui.add_enabled_ui(!recents.is_empty(), |ui| {
+                        ui.menu_button(t("native-menu-conexiones-recientes"), |ui| {
+                            compact_menu(ui);
+                            for connection in &recents {
+                                let label = format!("{}   {}", connection.name, connection.target());
+                                if ui.button(label).clicked() {
+                                    connect = Some(connection.clone());
+                                    ui.close();
                                 }
-                            });
+                            }
                         });
                     });
-                    ui.menu_button(t("native-menu-ayuda"), |ui| {
-                        ui.set_min_width(260.0);
-                        item(ui, t("welcome-menu"), "", true, Command::Welcome);
-                        item(ui, &update_label, "", true, Command::CheckUpdates);
-                        item(ui, t("settings-atajos-de-teclado"), "", true, Command::Shortcuts);
-                        item(ui, t("dialogs-acerca-de-omni-term"), "", true, Command::About);
-                    });
-                };
-                if !custom {
-                    egui::MenuBar::new().ui(ui, |ui| menus(ui));
-                } else {
-                    let bar = ui.max_rect();
-                    // Se registra antes que el resto: los menús y botones, añadidos después, tienen prioridad sobre la zona de arrastre.
-                    let response = ui.interact(bar, egui::Id::NULL.with("titlebar-drag"), Sense::click_and_drag());
-                    ui.horizontal_centered(|ui| {
-                        if crate::data::settings::NATIVE_CHROME {
-                            // Hueco para los botones de la ventana, que el sistema dibuja encima.
-                            ui.add_space(TRAFFIC_LIGHTS_SPACE);
-                        }
-                        ui.add(egui::Image::new(&crate::ui::dialogs::app_logo(ui.ctx())).fit_to_exact_size(Vec2::splat(16.0)));
-                        ui.add_space(theme::space::XS);
-                        if !crate::data::settings::NATIVE_CHROME {
-                            egui::MenuBar::new().ui(ui, |ui| {
-                                ui.spacing_mut().button_padding = Vec2::new(theme::space::M, theme::space::XS);
-                                ui.spacing_mut().interact_size.y = 24.0;
-                                ui.spacing_mut().item_spacing.x = 0.0;
-                                ui.style_mut().override_font_id = Some(FontId::new(theme::size::SMALL, FontFamily::Proportional));
-                                ui.visuals_mut().widgets.inactive.fg_stroke.color = theme::subtext();
-                                if menu_in_bar {
-                                    menus(ui);
-                                } else {
-                                    ui.menu_button(icons::DOTS, |ui| menus(ui));
-                                }
-                            });
-                        }
-                    });
-                    let controls = if crate::data::settings::NATIVE_CHROME { 0.0 } else { 3.0 * WINDOW_BUTTON_WIDTH };
-                    let mut title_right = bar.max.x - controls - 36.0;
-                    if let Some(badge) = &update_badge {
-                        // Aviso de versión nueva junto al engranaje; el título se recorta para no pisarlo.
-                        let text = RichText::new(badge.as_str()).size(theme::size::SMALL).color(theme::accent());
-                        let width = ui.painter().layout_no_wrap(badge.clone(), FontId::new(theme::size::SMALL, FontFamily::Proportional), theme::accent()).size().x + 2.0 * ui.spacing().button_padding.x;
-                        let rect = Rect::from_min_max(Pos2::new(title_right - width, bar.center().y - 12.0), Pos2::new(title_right, bar.center().y + 12.0));
-                        if ui.put(rect, Button::new(text).wrap_mode(egui::TextWrapMode::Extend)).on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
-                            open_update = true;
-                        }
-                        title_right = rect.min.x - theme::space::S;
+                });
+                ui.menu_button(t("native-menu-ayuda"), |ui| {
+                    ui.set_min_width(260.0);
+                    item(ui, t("welcome-menu"), "", true, Command::Welcome);
+                    item(ui, &update_label, "", true, Command::CheckUpdates);
+                    item(ui, t("settings-atajos-de-teclado"), "", true, Command::Shortcuts);
+                    item(ui, t("dialogs-acerca-de-omni-term"), "", true, Command::About);
+                });
+            };
+            if !custom {
+                egui::MenuBar::new().ui(ui, |ui| menus(ui));
+            } else {
+                let bar = ui.max_rect();
+                // Se registra antes que el resto: los menús y botones, añadidos después, tienen prioridad sobre la zona de arrastre.
+                let response = ui.interact(bar, egui::Id::NULL.with("titlebar-drag"), Sense::click_and_drag());
+                ui.horizontal_centered(|ui| {
+                    if crate::data::settings::NATIVE_CHROME {
+                        // Hueco para los botones de la ventana, que el sistema dibuja encima.
+                        ui.add_space(TRAFFIC_LIGHTS_SPACE);
                     }
-                    let title_area = Rect::from_min_max(Pos2::new(bar.min.x + 300.0, bar.min.y), Pos2::new(title_right, bar.max.y));
-                    ui.painter().with_clip_rect(title_area).text(
-                        Pos2::new(bar.center().x, bar.center().y),
-                        egui::Align2::CENTER_CENTER,
-                        &title,
-                        FontId::new(theme::size::LABEL, FontFamily::Proportional),
-                        theme::subtext(),
-                    );
-                    let gear_slot = Rect::from_center_size(Pos2::new(bar.max.x - controls - 18.0, bar.center().y), Vec2::splat(1.0));
-                    if crate::ui::kit::IconButton::new(icons::GEAR).size(theme::size::ICON).show_at(ui, gear_slot, "titlebar-settings").on_hover_text(shortcuts::label(t("tabs-ajustes-ctrl"))).clicked() {
-                        open_settings = true;
-                    }
-                    let maximized = ctx.input(|i| i.viewport().maximized.unwrap_or(false));
-                    if response.double_clicked() {
-                        ctx.send_viewport_cmd(ViewportCommand::Maximized(!maximized));
-                    } else if response.drag_started_by(egui::PointerButton::Primary) {
-                        ctx.send_viewport_cmd(ViewportCommand::StartDrag);
-                    }
+                    ui.add(egui::Image::new(&crate::ui::dialogs::app_logo(ui.ctx())).fit_to_exact_size(Vec2::splat(16.0)));
+                    ui.add_space(theme::space::XS);
                     if !crate::data::settings::NATIVE_CHROME {
-                        for (index, kind) in [WindowButton::Minimize, if maximized { WindowButton::Restore } else { WindowButton::Maximize }, WindowButton::Close].into_iter().enumerate() {
-                            let rect = Rect::from_min_size(Pos2::new(bar.max.x - controls + index as f32 * WINDOW_BUTTON_WIDTH, bar.min.y), Vec2::new(WINDOW_BUTTON_WIDTH, bar.height()));
-                            if window_button(ui, rect, kind).clicked() {
-                                ctx.send_viewport_cmd(match kind {
-                                    WindowButton::Minimize => ViewportCommand::Minimized(true),
-                                    WindowButton::Maximize | WindowButton::Restore => ViewportCommand::Maximized(!maximized),
-                                    WindowButton::Close => ViewportCommand::Close,
-                                });
+                        egui::MenuBar::new().ui(ui, |ui| {
+                            ui.spacing_mut().button_padding = Vec2::new(theme::space::M, theme::space::XS);
+                            ui.spacing_mut().interact_size.y = 24.0;
+                            ui.spacing_mut().item_spacing.x = 0.0;
+                            ui.style_mut().override_font_id = Some(FontId::new(theme::size::SMALL, FontFamily::Proportional));
+                            ui.visuals_mut().widgets.inactive.fg_stroke.color = theme::subtext();
+                            if menu_in_bar {
+                                menus(ui);
+                            } else {
+                                ui.menu_button(icons::DOTS, |ui| menus(ui));
                             }
+                        });
+                    }
+                });
+                let controls = if crate::data::settings::NATIVE_CHROME { 0.0 } else { 3.0 * WINDOW_BUTTON_WIDTH };
+                let mut title_right = bar.max.x - controls - 36.0;
+                if let Some(badge) = &update_badge {
+                    // Aviso de versión nueva junto al engranaje; el título se recorta para no pisarlo.
+                    let text = RichText::new(badge.as_str()).size(theme::size::SMALL).color(theme::accent());
+                    let width = ui.painter().layout_no_wrap(badge.clone(), FontId::new(theme::size::SMALL, FontFamily::Proportional), theme::accent()).size().x
+                        + 2.0 * ui.spacing().button_padding.x;
+                    let rect = Rect::from_min_max(Pos2::new(title_right - width, bar.center().y - 12.0), Pos2::new(title_right, bar.center().y + 12.0));
+                    if ui.put(rect, Button::new(text).wrap_mode(egui::TextWrapMode::Extend)).on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
+                        open_update = true;
+                    }
+                    title_right = rect.min.x - theme::space::S;
+                }
+                let title_area = Rect::from_min_max(Pos2::new(bar.min.x + 300.0, bar.min.y), Pos2::new(title_right, bar.max.y));
+                ui.painter().with_clip_rect(title_area).text(
+                    Pos2::new(bar.center().x, bar.center().y),
+                    egui::Align2::CENTER_CENTER,
+                    &title,
+                    FontId::new(theme::size::LABEL, FontFamily::Proportional),
+                    theme::subtext(),
+                );
+                let gear_slot = Rect::from_center_size(Pos2::new(bar.max.x - controls - 18.0, bar.center().y), Vec2::splat(1.0));
+                if crate::ui::kit::IconButton::new(icons::GEAR)
+                    .size(theme::size::ICON)
+                    .show_at(ui, gear_slot, "titlebar-settings")
+                    .on_hover_text(shortcuts::label(t("tabs-ajustes-ctrl")))
+                    .clicked()
+                {
+                    open_settings = true;
+                }
+                let maximized = ctx.input(|i| i.viewport().maximized.unwrap_or(false));
+                if response.double_clicked() {
+                    ctx.send_viewport_cmd(ViewportCommand::Maximized(!maximized));
+                } else if response.drag_started_by(egui::PointerButton::Primary) {
+                    ctx.send_viewport_cmd(ViewportCommand::StartDrag);
+                }
+                if !crate::data::settings::NATIVE_CHROME {
+                    for (index, kind) in
+                        [WindowButton::Minimize, if maximized { WindowButton::Restore } else { WindowButton::Maximize }, WindowButton::Close].into_iter().enumerate()
+                    {
+                        let rect =
+                            Rect::from_min_size(Pos2::new(bar.max.x - controls + index as f32 * WINDOW_BUTTON_WIDTH, bar.min.y), Vec2::new(WINDOW_BUTTON_WIDTH, bar.height()));
+                        if window_button(ui, rect, kind).clicked() {
+                            ctx.send_viewport_cmd(match kind {
+                                WindowButton::Minimize => ViewportCommand::Minimized(true),
+                                WindowButton::Maximize | WindowButton::Restore => ViewportCommand::Maximized(!maximized),
+                                WindowButton::Close => ViewportCommand::Close,
+                            });
                         }
                     }
                 }
-            });
+            }
+        });
         if open_settings {
             chosen = Some(Command::Settings);
         }

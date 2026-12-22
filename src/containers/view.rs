@@ -8,11 +8,11 @@ use std::time::{Duration, Instant};
 use eframe::egui::{self, Align, FontId, Layout, Rect, RichText, Sense, Ui, UiBuilder, Vec2};
 use tokio::runtime::Handle;
 
-use crate::ui::cursor::HandExt;
 use crate::connect::ssh::SshLink;
 use crate::containers::docker::{self, Action, Client, Container, Endpoint, Via};
-use crate::ui::theme;
+use crate::ui::cursor::HandExt;
 use crate::ui::kit::IconButton;
+use crate::ui::theme;
 
 /// Cada cuánto se refresca la lista mientras la pestaña está a la vista.
 const REFRESH_EVERY: Duration = Duration::from_secs(3);

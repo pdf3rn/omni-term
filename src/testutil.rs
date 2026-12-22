@@ -28,11 +28,7 @@ impl PrivateSshd {
         let dir = std::env::temp_dir().join(format!("omniterm-sshd-{}-{id}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let keygen = |name: &str| {
-            let status = Command::new("ssh-keygen")
-                .args(["-q", "-t", "ed25519", "-N", "", "-f"])
-                .arg(dir.join(name))
-                .status()
-                .unwrap();
+            let status = Command::new("ssh-keygen").args(["-q", "-t", "ed25519", "-N", "", "-f"]).arg(dir.join(name)).status().unwrap();
             assert!(status.success());
         };
         keygen("host_key");
@@ -52,13 +48,7 @@ impl PrivateSshd {
             .stderr(Stdio::null())
             .spawn()
             .unwrap();
-        let sshd = Self {
-            port,
-            key_path: dir.join("client_key").display().to_string(),
-            dir,
-            user: std::env::var("USER").unwrap_or_else(|_| "root".into()),
-            child,
-        };
+        let sshd = Self { port, key_path: dir.join("client_key").display().to_string(), dir, user: std::env::var("USER").unwrap_or_else(|_| "root".into()), child };
 
         let started = Instant::now();
         while std::net::TcpStream::connect(("127.0.0.1", port)).is_err() {

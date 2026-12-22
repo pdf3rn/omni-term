@@ -1,7 +1,7 @@
 use std::io::{Read, Write};
 use std::sync::{Arc, Mutex};
 
-use portable_pty::{native_pty_system, ChildKiller, CommandBuilder, MasterPty, PtySize};
+use portable_pty::{ChildKiller, CommandBuilder, MasterPty, PtySize, native_pty_system};
 
 use crate::terminal::term::{Backend, Feed};
 
@@ -148,15 +148,10 @@ pub fn program_exists(program: &str) -> bool {
     if path.components().count() > 1 || path.is_absolute() {
         return path.is_file();
     }
-    let extensions: Vec<String> = if cfg!(windows) {
-        std::env::var("PATHEXT").unwrap_or_else(|_| ".EXE;.CMD;.BAT".into()).split(';').map(str::to_lowercase).collect()
-    } else {
-        vec![String::new()]
-    };
+    let extensions: Vec<String> =
+        if cfg!(windows) { std::env::var("PATHEXT").unwrap_or_else(|_| ".EXE;.CMD;.BAT".into()).split(';').map(str::to_lowercase).collect() } else { vec![String::new()] };
     std::env::var_os("PATH").is_some_and(|paths| {
-        std::env::split_paths(&paths).any(|dir| {
-            dir.join(program).is_file() || extensions.iter().any(|ext| !ext.is_empty() && dir.join(format!("{program}{ext}")).is_file())
-        })
+        std::env::split_paths(&paths).any(|dir| dir.join(program).is_file() || extensions.iter().any(|ext| !ext.is_empty() && dir.join(format!("{program}{ext}")).is_file()))
     })
 }
 
@@ -225,11 +220,8 @@ fn wsl_distributions() -> Vec<String> {
 pub fn spawn_profile(cols: usize, rows: usize, mut feed: Feed, profile: &Profile) -> anyhow::Result<Arc<dyn Backend>> {
     let pair = native_pty_system().openpty(size(cols, rows))?;
 
-    let program = if profile.program.is_empty() {
-        std::env::var("SHELL").unwrap_or_else(|_| default_shell().into())
-    } else {
-        expand_home(&profile.program).to_string_lossy().into_owned()
-    };
+    let program =
+        if profile.program.is_empty() { std::env::var("SHELL").unwrap_or_else(|_| default_shell().into()) } else { expand_home(&profile.program).to_string_lossy().into_owned() };
     let mut cmd = CommandBuilder::new(program);
     cmd.args(&profile.args);
     cmd.env("TERM", "xterm-256color");
@@ -290,7 +282,8 @@ mod tests {
     #[test]
     fn the_session_ends_when_the_shell_exits() {
         use std::time::{Duration, Instant};
-        let (program, args) = if cfg!(windows) { ("cmd.exe", vec!["/c".to_string(), "echo hola".to_string()]) } else { ("/bin/sh", vec!["-c".to_string(), "echo hola".to_string()]) };
+        let (program, args) =
+            if cfg!(windows) { ("cmd.exe", vec!["/c".to_string(), "echo hola".to_string()]) } else { ("/bin/sh", vec!["-c".to_string(), "echo hola".to_string()]) };
         let profile = Profile { program: program.into(), args, ..Profile::default() };
         let session = crate::terminal::term::Session::start(80, 24, Default::default(), || {}, |feed| spawn_profile(80, 24, feed, &profile)).unwrap();
         let deadline = Instant::now() + Duration::from_secs(10);

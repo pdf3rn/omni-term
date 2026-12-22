@@ -2,8 +2,8 @@
 
 use std::path::Path;
 
-use anyhow::{bail, Context};
-use rusqlite::{params, Connection as Db, OptionalExtension};
+use anyhow::{Context, bail};
+use rusqlite::{Connection as Db, OptionalExtension, params};
 
 // Las migraciones solo se añaden al final: reordenarlas rompe las bases de datos ya creadas.
 const MIGRATIONS: &[&str] = &[
@@ -523,8 +523,7 @@ impl Snippet {
     /// ¿Coincide con la búsqueda (sin distinguir mayúsculas) en título, etiqueta o contenido?
     pub fn matches(&self, query: &str) -> bool {
         let query = query.trim().to_lowercase();
-        query.is_empty()
-            || [&self.title, &self.tag, &self.body].iter().any(|field| field.to_lowercase().contains(&query))
+        query.is_empty() || [&self.title, &self.tag, &self.body].iter().any(|field| field.to_lowercase().contains(&query))
     }
 }
 
@@ -660,8 +659,7 @@ impl Store {
 
     pub fn default_path() -> anyhow::Result<std::path::PathBuf> {
         // El nombre del directorio y del archivo se mantienen para no perder datos existentes.
-        let dirs = directories::ProjectDirs::from("dev", "omniterm", "omniterm")
-            .context(crate::i18n::t("err-store-data-dir"))?;
+        let dirs = directories::ProjectDirs::from("dev", "omniterm", "omniterm").context(crate::i18n::t("err-store-data-dir"))?;
         Ok(dirs.data_dir().join("omniterm.db"))
     }
 
@@ -718,21 +716,7 @@ impl Store {
             let (id, name, host, port, user, auth, key_path, init_command, jump, color, env, protocol, raw, encoding, quiet, serial) = row?;
             let protocol_value = Protocol::from_columns(&protocol, raw, &encoding, quiet, serial.as_deref());
             let vars = if protocol_value == Protocol::Local { serial.clone().unwrap_or_default() } else { String::new() };
-            Ok(Connection {
-                protocol: protocol_value,
-                id: Some(id),
-                name,
-                host,
-                port,
-                user,
-                auth: Auth::parse(&auth)?,
-                key_path,
-                init_command,
-                jump,
-                color,
-                env,
-                vars,
-            })
+            Ok(Connection { protocol: protocol_value, id: Some(id), name, host, port, user, auth: Auth::parse(&auth)?, key_path, init_command, jump, color, env, vars })
         })
         .collect()
     }
@@ -838,10 +822,7 @@ impl Store {
 
     pub fn restore_snippet(&self, snippet: &Snippet) -> anyhow::Result<()> {
         let id = snippet.id.context(crate::i18n::t("err-store-no-id-snippet"))?;
-        self.db.execute(
-            "INSERT INTO snippets (id, title, tag, body) VALUES (?1, ?2, ?3, ?4)",
-            params![id, snippet.title, snippet.tag, snippet.body],
-        )?;
+        self.db.execute("INSERT INTO snippets (id, title, tag, body) VALUES (?1, ?2, ?3, ?4)", params![id, snippet.title, snippet.tag, snippet.body])?;
         Ok(())
     }
 
@@ -888,25 +869,12 @@ impl Store {
              FROM forwards ORDER BY connection_id, position",
         )?;
         let rows = statement.query_map([], |row| {
-            Ok((
-                row.get::<_, i64>(0)?,
-                row.get::<_, String>(1)?,
-                row.get::<_, String>(2)?,
-                row.get::<_, u16>(3)?,
-                row.get::<_, String>(4)?,
-                row.get::<_, u16>(5)?,
-            ))
+            Ok((row.get::<_, i64>(0)?, row.get::<_, String>(1)?, row.get::<_, String>(2)?, row.get::<_, u16>(3)?, row.get::<_, String>(4)?, row.get::<_, u16>(5)?))
         })?;
         let mut all: std::collections::HashMap<i64, Vec<Forward>> = Default::default();
         for row in rows {
             let (connection_id, kind, bind_host, bind_port, dest_host, dest_port) = row?;
-            all.entry(connection_id).or_default().push(Forward {
-                kind: ForwardKind::parse(&kind)?,
-                bind_host,
-                bind_port,
-                dest_host,
-                dest_port,
-            });
+            all.entry(connection_id).or_default().push(Forward { kind: ForwardKind::parse(&kind)?, bind_host, bind_port, dest_host, dest_port });
         }
         Ok(all)
     }
@@ -923,15 +891,7 @@ impl Store {
             tx.execute(
                 "INSERT INTO forwards (connection_id, position, kind, bind_host, bind_port, dest_host, dest_port)
                  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
-                params![
-                    connection_id,
-                    position as i64,
-                    forward.kind.as_str(),
-                    forward.bind_host,
-                    forward.bind_port,
-                    forward.dest_host,
-                    forward.dest_port
-                ],
+                params![connection_id, position as i64, forward.kind.as_str(), forward.bind_host, forward.bind_port, forward.dest_host, forward.dest_port],
             )?;
         }
         tx.commit()?;
@@ -939,28 +899,19 @@ impl Store {
     }
 
     pub fn list_snippets(&self) -> anyhow::Result<Vec<Snippet>> {
-        let mut statement =
-            self.db.prepare("SELECT id, title, tag, body FROM snippets ORDER BY title COLLATE NOCASE, id")?;
-        let rows = statement.query_map([], |row| {
-            Ok(Snippet { id: Some(row.get(0)?), title: row.get(1)?, tag: row.get(2)?, body: row.get(3)? })
-        })?;
+        let mut statement = self.db.prepare("SELECT id, title, tag, body FROM snippets ORDER BY title COLLATE NOCASE, id")?;
+        let rows = statement.query_map([], |row| Ok(Snippet { id: Some(row.get(0)?), title: row.get(1)?, tag: row.get(2)?, body: row.get(3)? }))?;
         Ok(rows.collect::<Result<Vec<_>, _>>()?)
     }
 
     pub fn save_snippet(&self, snippet: &Snippet) -> anyhow::Result<i64> {
         match snippet.id {
             Some(id) => {
-                self.db.execute(
-                    "UPDATE snippets SET title=?1, tag=?2, body=?3 WHERE id=?4",
-                    params![snippet.title, snippet.tag, snippet.body, id],
-                )?;
+                self.db.execute("UPDATE snippets SET title=?1, tag=?2, body=?3 WHERE id=?4", params![snippet.title, snippet.tag, snippet.body, id])?;
                 Ok(id)
             }
             None => {
-                self.db.execute(
-                    "INSERT INTO snippets (title, tag, body) VALUES (?1, ?2, ?3)",
-                    params![snippet.title, snippet.tag, snippet.body],
-                )?;
+                self.db.execute("INSERT INTO snippets (title, tag, body) VALUES (?1, ?2, ?3)", params![snippet.title, snippet.tag, snippet.body])?;
                 Ok(self.db.last_insert_rowid())
             }
         }
@@ -1004,13 +955,7 @@ impl Store {
         )?;
         let tabs = statement
             .query_map([], |row| {
-                Ok((
-                    row.get::<_, Option<i64>>(0)?,
-                    row.get::<_, Option<i64>>(1)?,
-                    row.get::<_, String>(2)?,
-                    row.get::<_, Option<String>>(3)?,
-                    row.get::<_, Option<String>>(4)?,
-                ))
+                Ok((row.get::<_, Option<i64>>(0)?, row.get::<_, Option<i64>>(1)?, row.get::<_, String>(2)?, row.get::<_, Option<String>>(3)?, row.get::<_, Option<String>>(4)?))
             })?
             .filter_map(|row| {
                 let (wanted, existing, kind, local_path, remote_path) = match row {
@@ -1026,12 +971,8 @@ impl Store {
                 Some(Ok(SavedTab { kind, local_path, remote_path }))
             })
             .collect::<Result<Vec<_>, _>>()?;
-        let active: Option<Vec<u8>> =
-            self.db.query_row("SELECT value FROM meta WHERE key='active_tab'", [], |row| row.get(0)).optional()?;
-        let active = active
-            .and_then(|bytes| String::from_utf8(bytes).ok())
-            .and_then(|text| text.parse::<usize>().ok())
-            .unwrap_or(0);
+        let active: Option<Vec<u8>> = self.db.query_row("SELECT value FROM meta WHERE key='active_tab'", [], |row| row.get(0)).optional()?;
+        let active = active.and_then(|bytes| String::from_utf8(bytes).ok()).and_then(|text| text.parse::<usize>().ok()).unwrap_or(0);
         Ok((tabs, active))
     }
 
@@ -1040,10 +981,7 @@ impl Store {
     }
 
     pub fn set_meta(&self, key: &str, value: &[u8]) -> anyhow::Result<()> {
-        self.db.execute(
-            "INSERT INTO meta (key, value) VALUES (?1, ?2) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
-            params![key, value],
-        )?;
+        self.db.execute("INSERT INTO meta (key, value) VALUES (?1, ?2) ON CONFLICT(key) DO UPDATE SET value=excluded.value", params![key, value])?;
         Ok(())
     }
 
@@ -1057,12 +995,7 @@ impl Store {
     }
 
     pub fn get_secret(&self, account: &str) -> anyhow::Result<Option<(Vec<u8>, Vec<u8>)>> {
-        Ok(self
-            .db
-            .query_row("SELECT nonce, ciphertext FROM secrets WHERE account=?1", [account], |row| {
-                Ok((row.get(0)?, row.get(1)?))
-            })
-            .optional()?)
+        Ok(self.db.query_row("SELECT nonce, ciphertext FROM secrets WHERE account=?1", [account], |row| Ok((row.get(0)?, row.get(1)?))).optional()?)
     }
 
     pub fn delete_secret(&self, account: &str) -> anyhow::Result<()> {
@@ -1235,26 +1168,14 @@ mod tests {
         let mut store = Store::open_in_memory().unwrap();
         let a = store.save_connection(&sample("a")).unwrap();
         let b = store.save_connection(&sample("b")).unwrap();
-        let explorer = SavedTab {
-            kind: TabKind::Explorer(a),
-            local_path: Some("/home/u/docs".into()),
-            remote_path: Some("/srv/www".into()),
-        };
-        let saved = vec![
-            SavedTab::plain(TabKind::Local),
-            SavedTab::plain(TabKind::Connection(a)),
-            explorer.clone(),
-            SavedTab::plain(TabKind::Connection(b)),
-        ];
+        let explorer = SavedTab { kind: TabKind::Explorer(a), local_path: Some("/home/u/docs".into()), remote_path: Some("/srv/www".into()) };
+        let saved = vec![SavedTab::plain(TabKind::Local), SavedTab::plain(TabKind::Connection(a)), explorer.clone(), SavedTab::plain(TabKind::Connection(b))];
         store.save_layout(&saved, 2).unwrap();
 
         assert_eq!(store.load_layout().unwrap(), (saved, 2));
 
         store.delete_connection(a).unwrap();
-        assert_eq!(
-            store.load_layout().unwrap().0,
-            vec![SavedTab::plain(TabKind::Local), SavedTab::plain(TabKind::Connection(b))]
-        );
+        assert_eq!(store.load_layout().unwrap().0, vec![SavedTab::plain(TabKind::Local), SavedTab::plain(TabKind::Connection(b))]);
     }
 
     #[test]
@@ -1303,12 +1224,8 @@ mod tests {
     #[test]
     fn snippets_roundtrip_update_delete_and_search() {
         let store = Store::open_in_memory().unwrap();
-        let id = store
-            .save_snippet(&Snippet { id: None, title: "Reiniciar nginx".into(), tag: "ops".into(), body: "sudo systemctl restart nginx".into() })
-            .unwrap();
-        store
-            .save_snippet(&Snippet { id: None, title: "Espacio en disco".into(), tag: String::new(), body: "df -h\ndu -sh *".into() })
-            .unwrap();
+        let id = store.save_snippet(&Snippet { id: None, title: "Reiniciar nginx".into(), tag: "ops".into(), body: "sudo systemctl restart nginx".into() }).unwrap();
+        store.save_snippet(&Snippet { id: None, title: "Espacio en disco".into(), tag: String::new(), body: "df -h\ndu -sh *".into() }).unwrap();
 
         let all = store.list_snippets().unwrap();
         assert_eq!(all.iter().map(|s| s.title.as_str()).collect::<Vec<_>>(), ["Espacio en disco", "Reiniciar nginx"]);
@@ -1436,11 +1353,7 @@ mod tests {
     #[test]
     fn files_connections_round_trip() {
         let store = Store::open_in_memory().unwrap();
-        let kinds = [
-            FilesKind::Sftp,
-            FilesKind::Smb,
-            FilesKind::Ftp(FtpOptions { tls: FtpTls::Implicit, passive: false, anonymous: true, quiet: true }),
-        ];
+        let kinds = [FilesKind::Sftp, FilesKind::Smb, FilesKind::Ftp(FtpOptions { tls: FtpTls::Implicit, passive: false, anonymous: true, quiet: true })];
         for (n, kind) in kinds.into_iter().enumerate() {
             let mut c = sample(&format!("files{n}"));
             c.protocol = Protocol::Files(kind);

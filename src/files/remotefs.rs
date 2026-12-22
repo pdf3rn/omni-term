@@ -5,16 +5,16 @@ use crate::i18n::t;
 use std::future::Future;
 use std::io;
 use std::pin::Pin;
-use std::sync::{mpsc as std_mpsc, Arc};
+use std::sync::{Arc, mpsc as std_mpsc};
 use std::task::{Context, Poll};
 
 use async_trait::async_trait;
 use tokio::io::{AsyncRead, AsyncWrite, DuplexStream, ReadBuf};
 use tokio::task::JoinHandle;
 
-use crate::files::sftp::{self, Entry, Sftp};
 use crate::connect::ssh::{Credentials, UiEvent};
 use crate::data::store::{Connection, FilesKind, Protocol};
+use crate::files::sftp::{self, Entry, Sftp};
 
 pub type Reader = Box<dyn AsyncRead + Send + Unpin>;
 pub type Writer = Box<dyn AsyncWrite + Send + Unpin>;

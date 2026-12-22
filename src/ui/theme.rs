@@ -108,10 +108,22 @@ static DARK: Palette = Palette {
     red: rgb(0xf38ba8),
     // Los brillantes (8-15) son versiones más claras de los normales: la negrita brillante se nota.
     ansi: [
-        triple(0x5a5a5a), triple(0xf38ba8), triple(0xa6e3a1), triple(0xf9e2af),
-        triple(0x89b4fa), triple(0xf5c2e7), triple(0x94e2d5), triple(0xbababa),
-        triple(0x7f7f7f), triple(0xf7aec2), triple(0xc1ebbd), triple(0xfbebc7),
-        triple(0xaccafc), triple(0xf8d4ee), triple(0xb4ebe2), triple(0xe6e6e6),
+        triple(0x5a5a5a),
+        triple(0xf38ba8),
+        triple(0xa6e3a1),
+        triple(0xf9e2af),
+        triple(0x89b4fa),
+        triple(0xf5c2e7),
+        triple(0x94e2d5),
+        triple(0xbababa),
+        triple(0x7f7f7f),
+        triple(0xf7aec2),
+        triple(0xc1ebbd),
+        triple(0xfbebc7),
+        triple(0xaccafc),
+        triple(0xf8d4ee),
+        triple(0xb4ebe2),
+        triple(0xe6e6e6),
     ],
 };
 
@@ -128,10 +140,22 @@ static LIGHT: Palette = Palette {
     red: rgb(0xd20f39),
     // Todos los colores de texto llegan a 3:1 sobre el fondo; el «blanco» es un gris medio para que se lea.
     ansi: [
-        triple(0x3c3c3c), triple(0xd20f39), triple(0x40a02b), triple(0xb06d00),
-        triple(0x1e66f5), triple(0xb8369c), triple(0x137f86), triple(0x767676),
-        triple(0x5c5c5c), triple(0xe64553), triple(0x2f8a1c), triple(0xc27a00),
-        triple(0x4a83f7), triple(0xc94cad), triple(0x1a9aa1), triple(0x8a8a8a),
+        triple(0x3c3c3c),
+        triple(0xd20f39),
+        triple(0x40a02b),
+        triple(0xb06d00),
+        triple(0x1e66f5),
+        triple(0xb8369c),
+        triple(0x137f86),
+        triple(0x767676),
+        triple(0x5c5c5c),
+        triple(0xe64553),
+        triple(0x2f8a1c),
+        triple(0xc27a00),
+        triple(0x4a83f7),
+        triple(0xc94cad),
+        triple(0x1a9aa1),
+        triple(0x8a8a8a),
     ],
 };
 
