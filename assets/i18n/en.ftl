@@ -800,6 +800,7 @@ err-adb-length = invalid length from the adb server
 err-adb-unexpected = unexpected reply from the adb server: { $reply }
 err-no-chmod = this protocol does not support changing permissions
 transfer-and-more = { $first } and { $n } more
+err-transfer-bad-name = the server returned an invalid file name: { $name }
 err-secrets-locked = the secret store is locked
 err-store-auth-unknown = unknown authentication method: { $name }
 store-system-shell = system shell

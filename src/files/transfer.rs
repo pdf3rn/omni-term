@@ -1,6 +1,7 @@
 //! Transferencias SFTP en segundo plano: subir y bajar archivos y carpetas con progreso y cancelación.
 
 use crate::i18n::t;
+use anyhow::bail;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::mpsc::Sender;
@@ -13,6 +14,16 @@ use crate::files::remotefs::RemoteFs;
 use crate::files::sftp;
 
 const CHUNK: usize = 64 * 1024;
+
+/// Un nombre que llega del otro lado sirve como nombre de archivo local: nada de separadores, `..` ni unidades.
+/// Un servidor malicioso podría mandar `../../.bashrc` o una ruta absoluta para escribir fuera del destino.
+fn safe_name(name: &str) -> bool {
+    !name.is_empty()
+        && name != "."
+        && name != ".."
+        && !name.contains(['/', '\\', '\0'])
+        && !(cfg!(windows) && name.contains(':'))
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Resolution {
@@ -297,6 +308,9 @@ async fn run_download(
             items.push(Item { source: path.clone(), target: target.to_string_lossy().into_owned(), is_dir: true, size: 0 });
             let children = fs.list(&path).await?;
             for child in children.into_iter().rev() {
+                if !safe_name(&child.name) {
+                    bail!(crate::tf!("err-transfer-bad-name", "name" => child.name.escape_debug().to_string()));
+                }
                 stack.push((sftp::join(&path, &child.name), child.is_dir, target.join(&child.name)));
             }
         } else {
@@ -365,6 +379,16 @@ mod tests {
     fn descriptions_name_the_first_item() {
         assert_eq!(describe(["/a/b/c.txt".to_string()].into_iter()), "c.txt");
         assert_eq!(describe(["/a/x".to_string(), "/a/y".to_string(), "/a/z".to_string()].into_iter()), "x y 2 más");
+    }
+
+    #[test]
+    fn names_from_the_server_cannot_leave_the_folder() {
+        for good in ["a.txt", ".bashrc", "con espacios", "..."] {
+            assert!(safe_name(good), "{good}");
+        }
+        for bad in ["", ".", "..", "../x", "/etc/passwd", "a/b", "a\\b", "..\\x", "a\0b"] {
+            assert!(!safe_name(bad), "{bad:?}");
+        }
     }
 
     #[test]
