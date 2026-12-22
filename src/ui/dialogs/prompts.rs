@@ -167,6 +167,8 @@ pub struct UnlockPrompt {
     pub error: Option<String>,
     pub then: Pending,
     pub focus: bool,
+    /// Respuesta del hilo que deriva la clave (Argon2 tarda): mientras llega, el diálogo espera sin congelar la ventana.
+    pub busy: Option<std::sync::mpsc::Receiver<Result<(), crate::data::secrets::SecretError>>>,
 }
 
 /// Qué repetir cuando el usuario pulsa «Reintentar» en un error.
@@ -356,8 +358,14 @@ pub(super) fn unlock_body(ui: &mut egui::Ui, prompt: &mut UnlockPrompt) -> bool 
             ui.label(RichText::new(t("prompts-las-dos-claves-no-coinciden")).small().color(theme::red()));
         }
     }
+    if prompt.busy.is_some() {
+        ui.horizontal(|ui| {
+            ui.spinner();
+            ui.label(RichText::new(t("prompts-unlocking")).color(theme::subtext()));
+        });
+    }
     error_label(ui, &prompt.error);
-    submitted
+    submitted && prompt.busy.is_none()
 }
 
 pub(super) fn prompt_body(ui: &mut egui::Ui, request: &PromptRequest, answers: &mut Vec<String>) -> bool {

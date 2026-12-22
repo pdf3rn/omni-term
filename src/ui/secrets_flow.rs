@@ -94,6 +94,7 @@ impl App {
             error: None,
             then,
             focus: true,
+            busy: None,
         }));
     }
 

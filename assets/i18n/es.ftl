@@ -909,3 +909,5 @@ update-err-hash = el archivo descargado no coincide con su suma
 update-err-disk = no se pudo escribir en el disco ({ $error })
 update-err-archive = el paquete descargado no tiene el formato esperado
 update-cancelled = descarga cancelada
+prompts-unlocking = Desbloqueando…
+prompts-unlock-failed = no se pudo desbloquear el almacén de secretos

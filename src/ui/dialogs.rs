@@ -336,7 +336,7 @@ pub fn show(
             let mut spec = Spec::new(title)
                 .width(440.0)
                 .accept(if prompt.creating { t("explorer-crear") } else { t("dialogs-desbloquear") })
-                .accept_enabled(valid);
+                .accept_enabled(valid && prompt.busy.is_none());
             if !prompt.creating {
                 spec = spec.extra(t("dialogs-olvide-la-clave"));
             }

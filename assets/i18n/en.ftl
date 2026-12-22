@@ -909,3 +909,5 @@ update-err-hash = the downloaded file does not match its checksum
 update-err-disk = could not write to disk ({ $error })
 update-err-archive = the downloaded package is not in the expected format
 update-cancelled = download cancelled
+prompts-unlocking = Unlocking…
+prompts-unlock-failed = could not unlock the secret store

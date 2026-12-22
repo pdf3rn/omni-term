@@ -168,24 +168,28 @@ impl App {
             }
             (Outcome::Submit, Dialog::Unlock(mut prompt)) => {
                 let Some(master) = self.active_master() else { return };
+                if prompt.busy.is_some() {
+                    self.dialog = Some(Dialog::Unlock(prompt));
+                    return;
+                }
                 if prompt.input.is_empty() {
                     prompt.error = Some(t("dialog-flow-escribe-la-clave-maestra").into());
                 } else if prompt.creating && prompt.input != prompt.confirm {
                     prompt.error = Some(t("dialog-flow-las-claves-no-coinciden").into());
                 } else {
-                    match master.unlock(&prompt.input) {
-                        Ok(()) => {
-                            match prompt.then {
-                                Pending::Open(connection, slot, purpose) => self.continue_open(connection, slot, purpose),
-                                Pending::Save { account, secret } => self.save_secret(account, secret),
-                                Pending::Migrate(from) => self.run_migration(from),
-                                Pending::TypePassword(request) => self.type_password(request),
-                            }
-                            return;
-                        }
-                        Err(SecretError::WrongPassword) => prompt.error = Some(t("dialog-flow-clave-maestra-incorrecta").into()),
-                        Err(error) => prompt.error = Some(error.to_string()),
-                    }
+                    // Argon2 con 64 MiB tarda: se deriva en otro hilo y `poll_unlock` recoge el resultado.
+                    let (reply, answer) = std::sync::mpsc::channel();
+                    let input = Zeroizing::new(std::mem::take(&mut prompt.input));
+                    let ctx = self.ctx.clone();
+                    std::thread::spawn(move || {
+                        let _ = reply.send(master.unlock(&input));
+                        ctx.request_repaint();
+                    });
+                    prompt.confirm.clear();
+                    prompt.error = None;
+                    prompt.busy = Some(answer);
+                    self.dialog = Some(Dialog::Unlock(prompt));
+                    return;
                 }
                 prompt.input.clear();
                 prompt.confirm.clear();
@@ -234,5 +238,36 @@ impl App {
             }
         }
         section
+    }
+}
+
+impl App {
+    /// Recoge el resultado del desbloqueo con la clave maestra cuando el hilo termina.
+    pub(super) fn poll_unlock(&mut self) {
+        let Some(Dialog::Unlock(prompt)) = &self.dialog else { return };
+        let Some(answer) = &prompt.busy else { return };
+        let result = match answer.try_recv() {
+            Ok(result) => result,
+            Err(std::sync::mpsc::TryRecvError::Empty) => return,
+            Err(std::sync::mpsc::TryRecvError::Disconnected) => Err(SecretError::Other(anyhow::anyhow!(t("prompts-unlock-failed")))),
+        };
+        let Some(Dialog::Unlock(mut prompt)) = self.dialog.take() else { return };
+        prompt.busy = None;
+        match result {
+            Ok(()) => match prompt.then {
+                Pending::Open(connection, slot, purpose) => self.continue_open(connection, slot, purpose),
+                Pending::Save { account, secret } => self.save_secret(account, secret),
+                Pending::Migrate(from) => self.run_migration(from),
+                Pending::TypePassword(request) => self.type_password(request),
+            },
+            Err(error) => {
+                prompt.error = Some(match error {
+                    SecretError::WrongPassword => t("dialog-flow-clave-maestra-incorrecta").into(),
+                    other => other.to_string(),
+                });
+                prompt.focus = true;
+                self.dialog = Some(Dialog::Unlock(prompt));
+            }
+        }
     }
 }

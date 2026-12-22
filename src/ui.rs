@@ -504,6 +504,7 @@ impl eframe::App for App {
             }
         }
         self.poll_updates();
+        self.poll_unlock();
         self.handle_dialog(&ctx);
         self.toasts_ui(&ctx);
         self.persist_layout();
