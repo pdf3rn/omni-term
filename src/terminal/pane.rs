@@ -375,8 +375,8 @@ impl Pane {
                 }
                 self.extending = shift && self.click_count == 1;
             }
-            if ui.input(|i| i.pointer.button_pressed(egui::PointerButton::Secondary)) && response.hovered() {
-                if let Some(pos) = ui.input(|i| i.pointer.interact_pos()) {
+            if ui.input(|i| i.pointer.button_pressed(egui::PointerButton::Secondary)) && response.hovered()
+                && let Some(pos) = ui.input(|i| i.pointer.interact_pos()) {
                     let (point, side) = to_point(pos, offset);
                     let inside = term.selection.as_ref().and_then(|s| s.to_range(&term)).is_some_and(|range| range.contains(point));
                     if !inside {
@@ -384,7 +384,6 @@ impl Pane {
                         term.selection = (!blank).then(|| Selection::new(SelectionType::Semantic, point, side));
                     }
                 }
-            }
             if press.is_some() {
                 self.selecting = true;
             }
@@ -436,11 +435,10 @@ impl Pane {
         }
 
         if !reporting {
-            if response.secondary_clicked() {
-                if let Some(pos) = response.interact_pointer_pos() {
+            if response.secondary_clicked()
+                && let Some(pos) = response.interact_pointer_pos() {
                     self.menu_link = self.link_at(pos, area, (cell_w, cell_h), (cols, rows)).map(|l| l.url);
                 }
-            }
             let selection = self.selection_text();
             let alt_screen = mode.contains(TermMode::ALT_SCREEN);
             response.context_menu(|ui| self.terminal_menu(ui, selection, alt_screen));
@@ -493,13 +491,12 @@ impl Pane {
 
         let hit = track.expand2(Vec2::new(4.0, 0.0));
         let response = ui.interact(hit, ui.scope_id().with(("scrollbar", self.id)), Sense::click_and_drag()).grab();
-        if let Some(pos) = response.interact_pointer_pos() {
-            if response.dragged() || response.is_pointer_button_down_on() {
+        if let Some(pos) = response.interact_pointer_pos()
+            && (response.dragged() || response.is_pointer_button_down_on()) {
                 let ratio = ((pos.y - track.min.y - thumb_len / 2.0) / travel).clamp(0.0, 1.0);
                 let target = ((1.0 - ratio) * history as f32).round() as i32;
                 self.session.term.lock().unwrap().scroll_display(Scroll::Delta(target - offset as i32));
             }
-        }
         let active = response.hovered() || response.dragged();
         let color = if active { theme::subtext() } else { theme::selection() };
         let thumb = Rect::from_min_size(Pos2::new(track.min.x, thumb_top), Vec2::new(track.width(), thumb_len));
@@ -548,12 +545,11 @@ impl Pane {
             }
             ui.separator();
         }
-        if let Some(text) = &selection {
-            if entry(ui, t("pane-copiar"), "Ctrl+Shift+C") {
+        if let Some(text) = &selection
+            && entry(ui, t("pane-copiar"), "Ctrl+Shift+C") {
                 ui.ctx().copy_text(text.clone());
                 ui.close();
             }
-        }
         if entry(ui, t("pane-pegar"), "Ctrl+Shift+V") {
             self.paste_clipboard();
             ui.close();
@@ -645,11 +641,10 @@ impl Pane {
         state.current = if changed { matches.len().saturating_sub(1) } else { state.current.min(matches.len().saturating_sub(1)) };
         let target = matches.get(state.current).map(|m| m.line);
         state.matches = matches;
-        if changed {
-            if let Some(line) = target {
+        if changed
+            && let Some(line) = target {
                 self.reveal(line);
             }
-        }
     }
 
     /// Desplaza el historial para que `line` quede visible.
@@ -994,7 +989,7 @@ impl Pane {
             shape if self.window_focused && self.input_enabled => shape,
             _ => CursorShape::HollowBlock,
         };
-        let blink_on = !(term.cursor_style().blinking && self.window_focused && self.input_enabled) || self.epoch.elapsed().as_millis() / 530 % 2 == 0;
+        let blink_on = !(term.cursor_style().blinking && self.window_focused && self.input_enabled) || (self.epoch.elapsed().as_millis() / 530).is_multiple_of(2);
         let cursor_visible = offset == 0 && shape != CursorShape::Hidden && blink_on;
 
         let cell_rect = |line: usize, col: usize, cols: usize| {
@@ -1100,7 +1095,7 @@ impl Pane {
                     (true, true) => faces[2],
                     (true, false) => faces[0],
                     (false, true) => faces[1],
-                    (false, false) => &font,
+                    (false, false) => font,
                 };
                 painter.text(rect.min, Align2::LEFT_TOP, g.c, face.clone(), g.fg);
             }
@@ -1130,8 +1125,8 @@ impl Pane {
             }
         }
 
-        if cursor_visible && matches!(shape, CursorShape::Underline | CursorShape::Beam) {
-            if let Some(vp) = point_to_viewport(offset, cursor.point) {
+        if cursor_visible && matches!(shape, CursorShape::Underline | CursorShape::Beam)
+            && let Some(vp) = point_to_viewport(offset, cursor.point) {
                 let rect = cell_rect(vp.line, vp.column.0, 1);
                 let thickness = (2.0 / ppp).max(rect.height() * 0.1);
                 let bar = if shape == CursorShape::Underline {
@@ -1141,10 +1136,9 @@ impl Pane {
                 };
                 painter.rect_filled(bar, CornerRadius::ZERO, theme::term_cursor());
             }
-        }
 
-        if cursor_visible && matches!(shape, CursorShape::HollowBlock) {
-            if let Some(vp) = point_to_viewport(offset, cursor.point) {
+        if cursor_visible && matches!(shape, CursorShape::HollowBlock)
+            && let Some(vp) = point_to_viewport(offset, cursor.point) {
                 painter.rect_stroke(
                     cell_rect(vp.line, vp.column.0, 1),
                     CornerRadius::ZERO,
@@ -1152,7 +1146,6 @@ impl Pane {
                     StrokeKind::Inside,
                 );
             }
-        }
     }
 }
 

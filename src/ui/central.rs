@@ -132,11 +132,10 @@ impl App {
                     }
 
                     let pressed = ctx.input(|i| (i.pointer.primary_pressed() || i.pointer.button_pressed(egui::PointerButton::Secondary)).then(|| i.pointer.interact_pos()).flatten());
-                    if let Some(position) = pressed {
-                        if let Some((id, _)) = leaves.iter().find(|(_, rect)| rect.contains(position)) {
+                    if let Some(position) = pressed
+                        && let Some((id, _)) = leaves.iter().find(|(_, rect)| rect.contains(position)) {
                             *focused = *id;
                         }
-                    }
 
                     for (id, rect) in &leaves {
                         if let Some(pane) = panes.get_mut(*id) {
@@ -173,8 +172,8 @@ impl App {
                             }
                         }
                     }
-                    if leaves.len() > 1 {
-                        if let Some((_, rect)) = leaves.iter().find(|(id, _)| id == focused) {
+                    if leaves.len() > 1
+                        && let Some((_, rect)) = leaves.iter().find(|(id, _)| id == focused) {
                             ui.painter().rect_stroke(
                                 rect.expand(4.0),
                                 CornerRadius::same(theme::radius::SMALL),
@@ -182,7 +181,6 @@ impl App {
                                 egui::StrokeKind::Outside,
                             );
                         }
-                    }
                     if let Some(pane) = panes.get_mut(*focused) {
                         disconnected = pane.session.is_disconnected();
                         request = pane.take_request();
@@ -245,7 +243,7 @@ impl App {
                 egui::Area::new(egui::Id::NULL.with("reconnect"))
                     .pivot(Align2::CENTER_BOTTOM)
                     .fixed_pos(Pos2::new(area.center().x, area.max.y - 24.0))
-                    .show(&ctx, |ui| {
+                    .show(ctx, |ui| {
                         Frame::popup(ui.style()).inner_margin(Margin::symmetric(14, 10)).show(ui, |ui| {
                             ui.horizontal(|ui| {
                                 ui.label(t("central-sesion-desconectada"));

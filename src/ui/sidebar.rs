@@ -349,11 +349,10 @@ impl App {
                                 if response.dnd_hover_payload::<i64>().is_some_and(|p| *p != connection_id) {
                                     ui.painter().rect_stroke(rect.expand2(Vec2::new(6.0, 0.0)), CornerRadius::same(theme::radius::CONTROL), Stroke::new(theme::stroke::MEDIUM, theme::accent()), egui::StrokeKind::Inside);
                                 }
-                                if let Some(payload) = response.dnd_release_payload::<i64>() {
-                                    if *payload != connection_id {
+                                if let Some(payload) = response.dnd_release_payload::<i64>()
+                                    && *payload != connection_id {
                                         drop_move = Some((*payload, label.clone()));
                                     }
-                                }
                                 if self.sidebar_nav && this_pos == self.nav_index {
                                     ui.painter().rect_stroke(rect.expand2(Vec2::new(6.0, 0.0)), CornerRadius::same(theme::radius::CONTROL), theme::focus_stroke(), egui::StrokeKind::Inside);
                                     if nav_moved {
@@ -449,11 +448,10 @@ impl App {
                                 }
                                 response.context_menu(|ui| connection_menu(ui, connection, is_pinned, &mut row_action));
 
-                                if let Some((pencil, _)) = &buttons {
-                                    if pencil.clicked() {
+                                if let Some((pencil, _)) = &buttons
+                                    && pencil.clicked() {
                                         row_action = Some((RowAction::Edit, connection.clone()));
                                     }
-                                }
                                 if let Some((_, more)) = &buttons {
                                     egui::Popup::menu(more).show(|ui| connection_menu(ui, connection, is_pinned, &mut row_action));
                                 }

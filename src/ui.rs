@@ -297,7 +297,7 @@ impl App {
             settings,
             window_saved: (0, 0),
             window_saved_at: std::time::Instant::now(),
-            window_maximized: matches!(store_meta_flag, true),
+            window_maximized: store_meta_flag,
             window_pos: (i32::MIN, i32::MIN),
             window_restored: false,
             window_boot: std::time::Instant::now(),

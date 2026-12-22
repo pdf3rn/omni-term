@@ -392,11 +392,10 @@ impl SshLink {
 
     /// Permite volver a conectar en el próximo uso. Si ahora mismo se está conectando, no hace falta.
     pub fn reconnect(&self) {
-        if let Ok(mut state) = self.state.try_lock() {
-            if !matches!(&*state, LinkState::Up(session) if !session.is_closed()) {
+        if let Ok(mut state) = self.state.try_lock()
+            && !matches!(&*state, LinkState::Up(session) if !session.is_closed()) {
                 *state = LinkState::Idle;
             }
-        }
     }
 }
 

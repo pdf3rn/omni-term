@@ -394,7 +394,7 @@ impl AdbFs {
                     match id {
                         ID_STDOUT | ID_STDERR => output.extend(data),
                         ID_EXIT if data.first().copied().unwrap_or(0) != 0 => {
-                            bail!("{}", String::from_utf8_lossy(&output).trim().to_string())
+                            bail!("{}", String::from_utf8_lossy(&output).trim())
                         }
                         ID_EXIT => return Ok(()),
                         _ => {}
@@ -677,7 +677,7 @@ mod tests {
                     }
                 }
                 other => {
-                    stream.write_all(format!("FAIL{:04x}{}", 14 + other.len(), format!("unknown host service: {other}")).as_bytes()).await?;
+                    stream.write_all(format!("FAIL{:04x}unknown host service: {other}", 14 + other.len()).as_bytes()).await?;
                     return Ok(());
                 }
             }

@@ -158,13 +158,13 @@ impl RemoteFs for FtpFs {
 
     async fn make_dir(&self, path: &str) -> anyhow::Result<()> {
         let path = path.to_string();
-        self.with_control(move |client| Box::pin(async move { Ok(on_client!(client, c => c.mkdir(path.as_str()).await).with_context(|| format!("creando {path}"))?) })).await
+        self.with_control(move |client| Box::pin(async move { on_client!(client, c => c.mkdir(path.as_str()).await).with_context(|| format!("creando {path}")) })).await
     }
 
     async fn rename(&self, from: &str, to: &str) -> anyhow::Result<()> {
         let (from, to) = (from.to_string(), to.to_string());
         self.with_control(move |client| {
-            Box::pin(async move { Ok(on_client!(client, c => c.rename(from.as_str(), to.as_str()).await).with_context(|| format!("renombrando {from}"))?) })
+            Box::pin(async move { on_client!(client, c => c.rename(from.as_str(), to.as_str()).await).with_context(|| format!("renombrando {from}")) })
         })
         .await
     }
@@ -185,10 +185,10 @@ impl RemoteFs for FtpFs {
             }
         }
         for file in files {
-            self.with_control(move |client| Box::pin(async move { Ok(on_client!(client, c => c.rm(file.as_str()).await).with_context(|| format!("eliminando {file}"))?) })).await?;
+            self.with_control(move |client| Box::pin(async move { on_client!(client, c => c.rm(file.as_str()).await).with_context(|| format!("eliminando {file}")) })).await?;
         }
         for dir in dirs.into_iter().rev() {
-            self.with_control(move |client| Box::pin(async move { Ok(on_client!(client, c => c.rmdir(dir.as_str()).await).with_context(|| format!("eliminando {dir}"))?) })).await?;
+            self.with_control(move |client| Box::pin(async move { on_client!(client, c => c.rmdir(dir.as_str()).await).with_context(|| format!("eliminando {dir}")) })).await?;
         }
         Ok(())
     }

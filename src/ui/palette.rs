@@ -180,11 +180,10 @@ impl Palette {
         if escape {
             outcome = Outcome::Close;
         }
-        if enter || alt_enter {
-            if let Some(index) = matches.get(self.selected) {
+        if (enter || alt_enter)
+            && let Some(index) = matches.get(self.selected) {
                 outcome = Outcome::Run(*index, alt_enter);
             }
-        }
         let passwords = matches!(self.mode, Mode::Passwords { .. });
 
         let id = Id::NULL.with("command-palette");

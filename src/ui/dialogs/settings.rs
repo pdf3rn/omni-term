@@ -356,12 +356,11 @@ pub(super) fn font_picker(ui: &mut egui::Ui, family: &mut Option<String>) {
         egui::ScrollArea::vertical().max_height(260.0).auto_shrink([false, true]).show(ui, |ui| {
             // Deja sitio a la barra de desplazamiento flotante para que no tape el final de las filas.
             ui.set_max_width(ui.available_width() - 10.0);
-            if needle.is_empty() || DEFAULT_FONT.to_lowercase().contains(&needle) {
-                if ui.selectable_label(family.is_none(), DEFAULT_FONT).hand().clicked() {
+            if (needle.is_empty() || DEFAULT_FONT.to_lowercase().contains(&needle))
+                && ui.selectable_label(family.is_none(), DEFAULT_FONT).hand().clicked() {
                     *family = None;
                     ui.close();
                 }
-            }
             for name in families.iter().filter(|n| needle.is_empty() || n.to_lowercase().contains(&needle)) {
                 if ui.selectable_label(family.as_deref() == Some(name.as_str()), name).hand().clicked() {
                     *family = Some(name.clone());

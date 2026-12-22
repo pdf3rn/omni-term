@@ -108,7 +108,7 @@ impl App {
             return;
         }
         self.refresh_connections();
-        let text = crate::tf!("library-moved", "name" => connection.name.to_string(), "group" => super::sidebar::group_title(&label));
+        let text = crate::tf!("library-moved", "name" => connection.name.to_string(), "group" => super::sidebar::group_title(label));
         self.push_toast(text, Some(Undo::Environment { id, env: connection.env, color: connection.color }), None);
     }
 

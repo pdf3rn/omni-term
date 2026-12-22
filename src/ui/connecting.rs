@@ -177,11 +177,10 @@ impl App {
     }
 
     pub(super) fn finish_open(&mut self, connection: Connection, credentials: Credentials, slot: Option<u64>, purpose: Purpose) {
-        if slot.is_none() && !matches!(purpose, Purpose::Pane { .. }) {
-            if let Some(id) = connection.id {
+        if slot.is_none() && !matches!(purpose, Purpose::Pane { .. })
+            && let Some(id) = connection.id {
                 self.touch_recent(id);
             }
-        }
         let retry = Retry::Open(connection.clone(), slot, purpose.clone());
         let result = match purpose {
             Purpose::Terminal if connection.is_engine() => self.open_engine(connection, credentials),

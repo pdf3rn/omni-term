@@ -264,8 +264,7 @@ pub fn parse_containers(body: &[u8]) -> anyhow::Result<Vec<Container>> {
 /// Decodifica un cuerpo con `Transfer-Encoding: chunked`.
 fn dechunk(mut data: &[u8]) -> Vec<u8> {
     let mut out = Vec::new();
-    loop {
-        let Some(end) = data.windows(2).position(|w| w == b"\r\n") else { break };
+    while let Some(end) = data.windows(2).position(|w| w == b"\r\n") {
         let size = usize::from_str_radix(String::from_utf8_lossy(&data[..end]).split(';').next().unwrap_or("").trim(), 16).unwrap_or(0);
         data = &data[end + 2..];
         if size == 0 || data.len() < size {

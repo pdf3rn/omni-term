@@ -1172,7 +1172,7 @@ mod tests {
         inner.color = Some(2);
         let inner_id = store.save_connection(&inner).unwrap();
         let web = Forward { kind: ForwardKind::Local, bind_host: "127.0.0.1".into(), bind_port: 8080, dest_host: "web".into(), dest_port: 80 };
-        store.replace_forwards(bastion, &[web.clone()]).unwrap();
+        store.replace_forwards(bastion, std::slice::from_ref(&web)).unwrap();
         let snippet_id = store.save_snippet(&Snippet { id: None, title: "uno".into(), tag: String::new(), body: "ls".into() }).unwrap();
 
         let saved = store.list_connections().unwrap().into_iter().find(|c| c.id == Some(bastion)).unwrap();
@@ -1183,7 +1183,7 @@ mod tests {
         assert_eq!(store.list_connections().unwrap().len(), 1);
 
         store.restore_connection(&saved).unwrap();
-        store.replace_forwards(bastion, &[web.clone()]).unwrap();
+        store.replace_forwards(bastion, std::slice::from_ref(&web)).unwrap();
         store.set_jump(inner_id, Some(bastion)).unwrap();
         store.restore_snippet(&saved_snippet).unwrap();
 
@@ -1265,21 +1265,21 @@ mod tests {
         let web = Forward { kind: ForwardKind::Local, bind_host: "127.0.0.1".into(), bind_port: 8080, dest_host: "web".into(), dest_port: 80 };
         let db = Forward { kind: ForwardKind::Remote, bind_host: "127.0.0.1".into(), bind_port: 5433, dest_host: "localhost".into(), dest_port: 5432 };
         store.replace_forwards(a, &[web.clone(), db.clone()]).unwrap();
-        store.replace_forwards(b, &[db.clone()]).unwrap();
+        store.replace_forwards(b, std::slice::from_ref(&db)).unwrap();
 
         assert_eq!(store.list_forwards(a).unwrap(), vec![web.clone(), db.clone()]);
         assert_eq!(web.summary(), "L 8080 → web:80");
         let socks = Forward { kind: ForwardKind::Dynamic, bind_host: "127.0.0.1".into(), bind_port: 1080, dest_host: String::new(), dest_port: 0 };
         assert_eq!(socks.summary(), "D 1080 (SOCKS)");
-        store.replace_forwards(b, &[socks.clone()]).unwrap();
+        store.replace_forwards(b, std::slice::from_ref(&socks)).unwrap();
         assert_eq!(store.list_forwards(b).unwrap(), vec![socks]);
-        store.replace_forwards(b, &[db.clone()]).unwrap();
+        store.replace_forwards(b, std::slice::from_ref(&db)).unwrap();
 
-        store.replace_forwards(a, &[db.clone()]).unwrap();
+        store.replace_forwards(a, std::slice::from_ref(&db)).unwrap();
         assert_eq!(store.list_forwards(a).unwrap(), vec![db.clone()]);
 
         store.delete_connection(b).unwrap();
-        assert!(store.all_forwards().unwrap().get(&b).is_none());
+        assert!(!store.all_forwards().unwrap().contains_key(&b));
         assert_eq!(store.list_forwards(a).unwrap().len(), 1);
     }
 

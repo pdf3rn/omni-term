@@ -316,11 +316,10 @@ fn find(dir: &Path, wanted: &dyn Fn(&Path) -> bool) -> Option<PathBuf> {
         if wanted(&path) {
             return Some(path);
         }
-        if path.is_dir() {
-            if let Some(found) = find(&path, wanted) {
+        if path.is_dir()
+            && let Some(found) = find(&path, wanted) {
                 return Some(found);
             }
-        }
     }
     None
 }

@@ -249,11 +249,10 @@ fn keycode(key: Key, mods: Modifiers, kitty: bool) -> Option<Code> {
 }
 
 fn char_key(key: Key, mods: Modifiers, kitty: bool) -> Option<char> {
-    if !kitty && mods.ctrl && mods.shift {
-        if let Some(c) = ctrl_shifted_symbol(key) {
+    if !kitty && mods.ctrl && mods.shift
+        && let Some(c) = ctrl_shifted_symbol(key) {
             return Some(c);
         }
-    }
     use Key::*;
     Some(match key {
         Num0 => '0',

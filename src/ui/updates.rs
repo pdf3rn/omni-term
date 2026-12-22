@@ -131,7 +131,7 @@ impl App {
         self.update.as_ref()?;
         Some(match self.update_stage() {
             UpdateStage::Offer => t("update-available-short").to_string(),
-            UpdateStage::Downloading { done, total } => crate::tf!("update-badge-downloading", "percent" => if total > 0 { done * 100 / total } else { 0 }),
+            UpdateStage::Downloading { done, total } => crate::tf!("update-badge-downloading", "percent" => (done * 100).checked_div(total).unwrap_or(0)),
             UpdateStage::Installing => t("update-badge-installing").to_string(),
             UpdateStage::Failed(_) => t("update-badge-failed").to_string(),
             UpdateStage::Ready { .. } => t("update-badge-ready").to_string(),

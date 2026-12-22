@@ -481,8 +481,8 @@ impl Explorer {
             actions.extend(pane_actions.into_iter().map(|a| (side, a)));
 
             let zone = ui.interact(rect, Id::NULL.with(("explorer-drop", matches!(side, Side::Remote))), Sense::hover());
-            if let Some(payload) = zone.dnd_hover_payload::<Side>() {
-                if *payload != side {
+            if let Some(payload) = zone.dnd_hover_payload::<Side>()
+                && *payload != side {
                     ui.painter().rect_stroke(
                         rect.shrink(2.0),
                         CornerRadius::same(theme::radius::CONTROL),
@@ -490,12 +490,10 @@ impl Explorer {
                         egui::StrokeKind::Inside,
                     );
                 }
-            }
-            if let Some(payload) = zone.dnd_release_payload::<Side>() {
-                if *payload != side {
+            if let Some(payload) = zone.dnd_release_payload::<Side>()
+                && *payload != side {
                     dropped_on = Some((*payload, side));
                 }
-            }
         }
 
         if failure.is_some() && (!narrow || self.narrow_side == Side::Remote) {
@@ -534,11 +532,10 @@ impl Explorer {
         let dropped: Vec<PathBuf> = ctx.input(|i| i.raw.dropped_files.iter().map(|f| f.path().to_path_buf()).collect());
         if !dropped.is_empty() {
             let over_remote = ctx.input(|i| i.pointer.hover_pos()).is_some_and(|p| remote_rect.contains(p));
-            if over_remote {
-                if let Some(session) = self.session() {
+            if over_remote
+                && let Some(session) = self.session() {
                     self.start_upload(session, dropped);
                 }
-            }
         }
 
         if self.dialog.is_none() && !ctx.egui_wants_keyboard_input() {
@@ -657,12 +654,11 @@ impl Explorer {
                 pane.focus_path = true;
             }
             PaneAction::OpenSelected => {
-                if let [entry] = state.selected_entries().as_slice() {
-                    if entry.is_dir {
+                if let [entry] = state.selected_entries().as_slice()
+                    && entry.is_dir {
                         let name = entry.name.clone();
                         self.apply(ctx, side, PaneAction::Open(name));
                     }
-                }
             }
             PaneAction::CopyPath => {
                 let paths: Vec<String> = state

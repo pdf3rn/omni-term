@@ -531,13 +531,12 @@ impl App {
                                 split_button.on_hover_text(t("tabs-dividir-el-panel"));
                             }
                         }
-                        if let Some(TabKind::Connection(id)) = self.tabs.get(self.active).map(|t| t.kind) {
-                            if self.active_has_explorer() && crate::ui::kit::icon_button(ui, icons::FOLDER, theme::size::ICON_LG, theme::subtext()).on_hover_text(t("tabs-abrir-el-explorador-de-archivos-2")).clicked() {
+                        if let Some(TabKind::Connection(id)) = self.tabs.get(self.active).map(|t| t.kind)
+                            && self.active_has_explorer() && crate::ui::kit::icon_button(ui, icons::FOLDER, theme::size::ICON_LG, theme::subtext()).on_hover_text(t("tabs-abrir-el-explorador-de-archivos-2")).clicked() {
                                 files_tab = Some(id);
                             }
-                        }
-                        if let Some(session) = self.tabs.get(self.active).and_then(|t| t.pane()).map(|p| &p.session).filter(|s| s.serial_status().is_some()) {
-                            if let Some(status) = session.serial_status() {
+                        if let Some(session) = self.tabs.get(self.active).and_then(|t| t.pane()).map(|p| &p.session).filter(|s| s.serial_status().is_some())
+                            && let Some(status) = session.serial_status() {
                                 let menu = ui.menu_button(RichText::new(format!("{} {}", status.baud, t("conn-edit-baud-unit"))).small().color(theme::subtext()), |ui| {
                                     ui.menu_button(t("conn-edit-velocidad"), |ui| {
                                         for rate in store::BAUD_RATES {
@@ -563,7 +562,6 @@ impl App {
                                 });
                                 menu.response.on_hover_text(t("tabs-ajustes-del-puerto-serie"));
                             }
-                        }
                     });
                 });
             });
@@ -640,15 +638,13 @@ impl App {
         if let Some(command) = pane_command {
             self.run_command(command);
         }
-        if let Some(id) = files_tab {
-            if let Some(connection) = self.connections.iter().find(|c| c.id == Some(id)).cloned() {
+        if let Some(id) = files_tab
+            && let Some(connection) = self.connections.iter().find(|c| c.id == Some(id)).cloned() {
                 self.begin_open(connection, None, Purpose::Explorer(None, None));
             }
-        }
-        if let Some(i) = close {
-            if let Some(id) = self.tabs.get(i).map(|t| t.id) {
+        if let Some(i) = close
+            && let Some(id) = self.tabs.get(i).map(|t| t.id) {
                 self.request_close(CloseAction::Tab(id));
             }
-        }
     }
 }

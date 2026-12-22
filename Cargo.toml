@@ -71,6 +71,13 @@ ureq = { version = "3.5.1", default-features = false, features = ["rustls"] }
 webpki-roots = "1.0.9"
 zeroize = "1.9.1"
 
+[lints.clippy]
+# Los hilos de conexión reciben su contexto entero y los diálogos guardan formularios grandes en sus variantes:
+# partirlos o meterlos en cajas no aclara nada.
+too_many_arguments = "allow"
+large_enum_variant = "allow"
+result_large_err = "allow"
+
 [target.'cfg(target_os = "macos")'.dependencies]
 muda = "0.21"
 

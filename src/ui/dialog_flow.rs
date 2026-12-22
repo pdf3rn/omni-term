@@ -9,14 +9,13 @@ impl App {
         let outcome = dialogs::show(ctx, &mut dialog, &self.connections);
 
         // El idioma y el tema de la guía se aplican según se eligen.
-        if let Dialog::Welcome(prompt) = &dialog {
-            if prompt.language != self.settings.language || prompt.theme != self.settings.theme || prompt.ansi != self.settings.ansi {
+        if let Dialog::Welcome(prompt) = &dialog
+            && (prompt.language != self.settings.language || prompt.theme != self.settings.theme || prompt.ansi != self.settings.ansi) {
                 self.settings.language = prompt.language;
                 self.settings.theme = prompt.theme;
                 self.settings.ansi = prompt.ansi;
                 self.apply_settings();
             }
-        }
 
         match (outcome, dialog) {
             (Outcome::Submit, Dialog::Welcome(prompt)) => self.finish_welcome(prompt, true),
@@ -147,12 +146,11 @@ impl App {
                 self.write_paste(confirm.tab, confirm.pane, &confirm.text);
             }
             (Outcome::Delete, Dialog::ConfirmReset(then)) => {
-                if let Some(master) = self.active_master() {
-                    if let Err(error) = master.reset() {
+                if let Some(master) = self.active_master()
+                    && let Err(error) = master.reset() {
                         self.dialog = Some(Dialog::failure(t("dialog-flow-no-se-pudieron-borrar-los"), format!("{error:#}")));
                         return;
                     }
-                }
                 self.ask_unlock(then);
             }
             (Outcome::ResetMasterKey, Dialog::Unlock(prompt)) => self.dialog = Some(Dialog::ConfirmReset(prompt.then)),

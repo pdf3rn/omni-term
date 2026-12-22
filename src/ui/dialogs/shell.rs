@@ -226,10 +226,7 @@ pub fn shell(ctx: &egui::Context, spec: Spec, body: impl FnOnce(&mut egui::Ui) -
             if let Some(context) = &spec.context {
                 ui.label(RichText::new(context).small().color(theme::subtext()));
             }
-            let mut body = Some(body);
-            let mut content = |ui: &mut egui::Ui| -> bool {
-                let body = body.take().expect("el cuerpo se dibuja una vez");
-                match icon {
+            field_enter = match icon {
                     Some(icon) => {
                         let mut enter = false;
                         ui.horizontal_top(|ui| {
@@ -244,10 +241,8 @@ pub fn shell(ctx: &egui::Context, spec: Spec, body: impl FnOnce(&mut egui::Ui) -
                         });
                         enter
                     }
-                    None => body(ui),
-                }
+                None => body(ui),
             };
-            field_enter = content(ui);
         });
 
         if let Some((text, color)) = &spec.status {
@@ -323,9 +318,8 @@ pub fn shell(ctx: &egui::Context, spec: Spec, body: impl FnOnce(&mut egui::Ui) -
         }
     });
     if matches!(action, Action::None) {
-        if !popup_open && ctx.input(|i| i.key_pressed(egui::Key::Escape)) {
-            action = Action::Cancel;
-        } else if spec.backdrop_cancels && response.backdrop_response.clicked() {
+        let escape = !popup_open && ctx.input(|i| i.key_pressed(egui::Key::Escape));
+        if escape || (spec.backdrop_cancels && response.backdrop_response.clicked()) {
             action = Action::Cancel;
         }
     }

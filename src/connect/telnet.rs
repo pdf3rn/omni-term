@@ -131,11 +131,10 @@ impl Telnet {
                     reply.extend([IAC, WONT, option]);
                 }
             }
-            DONT => {
-                if self.us.remove(&option) {
+            DONT
+                if self.us.remove(&option) => {
                     reply.extend([IAC, WONT, option]);
                 }
-            }
             _ => {}
         }
     }

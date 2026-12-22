@@ -426,6 +426,14 @@ const TRAFFIC_LIGHTS_SPACE: f32 = 72.0;
 /// Grosor de los bordes de la ventana sin decoraciones donde se puede redimensionar.
 pub(super) const RESIZE_BORDER: f32 = 5.0;
 
+/// Filas de menú contiguas de 26 px: el resaltado ocupa toda la fila y deja aire a los lados del texto.
+fn compact_menu(ui: &mut egui::Ui) {
+    let spacing = ui.spacing_mut();
+    spacing.button_padding = Vec2::new(theme::space::L, theme::space::XS);
+    spacing.item_spacing.y = 0.0;
+    spacing.interact_size.y = 26.0;
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -439,12 +447,4 @@ mod tests {
         assert_eq!(parse_window_position("100,-20", monitor, size), None);
         assert_eq!(parse_window_position("basura", monitor, size), None);
     }
-}
-
-/// Filas de menú contiguas de 26 px: el resaltado ocupa toda la fila y deja aire a los lados del texto.
-fn compact_menu(ui: &mut egui::Ui) {
-    let spacing = ui.spacing_mut();
-    spacing.button_padding = Vec2::new(theme::space::L, theme::space::XS);
-    spacing.item_spacing.y = 0.0;
-    spacing.interact_size.y = 26.0;
 }

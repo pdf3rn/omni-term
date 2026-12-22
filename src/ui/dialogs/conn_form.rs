@@ -284,7 +284,7 @@ impl ConnForm {
             local_echo: serial_defaults.local_echo,
             ports: Vec::new(),
             telnet: options.is_some(),
-            negotiate: options.map_or(true, |o| o.negotiate),
+            negotiate: options.is_none_or(|o| o.negotiate),
             encoding: options.map_or(Encoding::Utf8, |o| o.encoding),
             quiet: options.is_some_and(|o| o.quiet),
             focus: true,

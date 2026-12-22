@@ -122,11 +122,10 @@ impl App {
                 }
             }
             Command::Files => {
-                if let Some(TabKind::Connection(id)) = self.tabs.get(self.active).map(|t| t.kind) {
-                    if let Some(connection) = self.connections.iter().find(|c| c.id == Some(id)).cloned() {
+                if let Some(TabKind::Connection(id)) = self.tabs.get(self.active).map(|t| t.kind)
+                    && let Some(connection) = self.connections.iter().find(|c| c.id == Some(id)).cloned() {
                         self.begin_open(connection, None, Purpose::Explorer(None, None));
                     }
-                }
             }
         }
     }

@@ -37,13 +37,11 @@ impl KnownHost {
 
 /// `[host]:puerto` o `host` (puerto 22).
 fn split_endpoint(token: &str) -> (String, u16) {
-    if let Some(rest) = token.strip_prefix('[') {
-        if let Some((host, port)) = rest.split_once("]:") {
-            if let Ok(port) = port.parse() {
+    if let Some(rest) = token.strip_prefix('[')
+        && let Some((host, port)) = rest.split_once("]:")
+            && let Ok(port) = port.parse() {
                 return (host.to_string(), port);
             }
-        }
-    }
     (token.to_string(), 22)
 }
 
