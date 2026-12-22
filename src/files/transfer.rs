@@ -308,37 +308,7 @@ async fn run_download(
     local_dir: &Path,
     mut context: Context,
 ) -> anyhow::Result<()> {
-    let mut items: Vec<Item> = Vec::new();
-    let mut visited = std::collections::HashSet::new();
-    let mut stack: Vec<(String, bool, PathBuf, usize)> = Vec::new();
-    for (path, is_dir) in sources.into_iter().rev() {
-        let target = local_dir.join(sftp::file_name(&path));
-        stack.push((path, is_dir, target, 0));
-    }
-    while let Some((path, is_dir, target, depth)) = stack.pop() {
-        if is_dir {
-            // Donde el protocolo da la ruta real, un enlace a una carpeta ya recorrida no se repite.
-            if let Some(real) = fs.canonical(&path).await
-                && !visited.insert(real)
-            {
-                continue;
-            }
-            if depth >= MAX_DEPTH {
-                bail!(crate::tf!("err-transfer-too-deep", "path" => path));
-            }
-            items.push(Item { source: path.clone(), target: target.to_string_lossy().into_owned(), is_dir: true, size: 0 });
-            let children = fs.list(&path).await?;
-            for child in children.into_iter().rev() {
-                if !safe_name(&child.name) {
-                    bail!(crate::tf!("err-transfer-bad-name", "name" => child.name.escape_debug().to_string()));
-                }
-                stack.push((sftp::join(&path, &child.name), child.is_dir, target.join(&child.name), depth + 1));
-            }
-        } else {
-            let size = fs.size(&path).await;
-            items.push(Item { source: path, target: target.to_string_lossy().into_owned(), is_dir: false, size });
-        }
-    }
+    let items = plan_remote(fs, sources, local_dir).await?;
     transfer.total.store(items.iter().map(|i| i.size).sum(), Ordering::Relaxed);
 
     for item in items {
@@ -365,6 +335,48 @@ async fn run_download(
         copy(&mut remote, &mut local, transfer).await?;
     }
     Ok(())
+}
+
+/// Lista lo que hay que bajar, carpetas antes que su contenido, con los tamaños que trae el listado.
+async fn plan_remote(fs: &dyn RemoteFs, sources: Vec<(String, bool)>, local_dir: &Path) -> anyhow::Result<Vec<Item>> {
+    let mut items: Vec<Item> = Vec::new();
+    let mut visited = std::collections::HashSet::new();
+    // Ruta remota, si es carpeta, destino local, tamaño (si ya se sabe) y profundidad.
+    let mut stack: Vec<(String, bool, PathBuf, Option<u64>, usize)> = Vec::new();
+    for (path, is_dir) in sources.into_iter().rev() {
+        let target = local_dir.join(sftp::file_name(&path));
+        stack.push((path, is_dir, target, None, 0));
+    }
+    while let Some((path, is_dir, target, size, depth)) = stack.pop() {
+        if is_dir {
+            // Donde el protocolo da la ruta real, un enlace a una carpeta ya recorrida no se repite.
+            if let Some(real) = fs.canonical(&path).await
+                && !visited.insert(real)
+            {
+                continue;
+            }
+            if depth >= MAX_DEPTH {
+                bail!(crate::tf!("err-transfer-too-deep", "path" => path));
+            }
+            items.push(Item { source: path.clone(), target: target.to_string_lossy().into_owned(), is_dir: true, size: 0 });
+            let children = fs.list(&path).await?;
+            for child in children.into_iter().rev() {
+                if !safe_name(&child.name) {
+                    bail!(crate::tf!("err-transfer-bad-name", "name" => child.name.escape_debug().to_string()));
+                }
+                let child_target = target.join(&child.name);
+                debug_assert!(child_target.starts_with(local_dir));
+                stack.push((sftp::join(&path, &child.name), child.is_dir, child_target, Some(child.size), depth + 1));
+            }
+        } else {
+            let size = match size {
+                Some(size) => size,
+                None => fs.size(&path).await,
+            };
+            items.push(Item { source: path, target: target.to_string_lossy().into_owned(), is_dir: false, size });
+        }
+    }
+    Ok(items)
 }
 
 fn free_local_name(target: &Path) -> PathBuf {
