@@ -604,7 +604,16 @@ async fn start_forwards(
                     index,
                 });
                 match session.tcpip_forward(forward.bind_host.clone(), forward.bind_port as u32).await {
-                    Ok(_) => set_state(tunnels, index, TunnelState::Active),
+                    Ok(assigned) => {
+                        // Con el puerto 0 el servidor elige uno libre y solo entonces lo devuelve: las conexiones
+                        // que abra llegan con ese puerto, no con el 0 pedido.
+                        if forward.bind_port == 0 && assigned != 0
+                            && let Some(target) = remote.lock().unwrap().iter_mut().find(|t| t.index == index)
+                        {
+                            target.bind_port = assigned;
+                        }
+                        set_state(tunnels, index, TunnelState::Active);
+                    }
                     Err(error) => {
                         remote.lock().unwrap().retain(|t| t.index != index);
                         set_state(
