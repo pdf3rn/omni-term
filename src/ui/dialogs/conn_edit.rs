@@ -129,7 +129,7 @@ pub(super) fn files_rows(ui: &mut egui::Ui, form: &mut ConnForm) {
         ui.add_space(theme::space::ROW);
         crate::ui::kit::form_row(ui, t("conn-edit-dominio"), |ui| {
             let width = ui.available_width();
-            ui.add_sized([width, theme::height::FIELD], TextEdit::singleline(&mut form.smb_domain).hint_text("opcional").align(egui::Align2::LEFT_CENTER));
+            ui.add_sized([width, theme::height::FIELD], TextEdit::singleline(&mut form.smb_domain).hint_text(t("hint-optional")).align(egui::Align2::LEFT_CENTER));
         });
     } else {
         ui.add_space(theme::space::ROW);
@@ -646,14 +646,14 @@ pub(super) fn advanced_rows(ui: &mut egui::Ui, form: &mut ConnForm, connections:
                             widgets.inactive.bg_stroke = stroke;
                             widgets.hovered.bg_stroke = stroke;
                         }
-                        ui.add(TextEdit::singleline(&mut row.bind_host).desired_width(86.0).hint_text("escucha"));
-                        ui.add(TextEdit::singleline(&mut row.bind_port).desired_width(54.0).hint_text("puerto"));
+                        ui.add(TextEdit::singleline(&mut row.bind_host).desired_width(86.0).hint_text(t("hint-listen")));
+                        ui.add(TextEdit::singleline(&mut row.bind_port).desired_width(54.0).hint_text(t("hint-port")));
                         if row.kind == ForwardKind::Dynamic {
                             ui.label(RichText::new(t("conn-edit-proxy-socks5")).small().color(theme::subtext()));
                         } else {
                             ui.label("→");
-                            ui.add(TextEdit::singleline(&mut row.dest_host).desired_width(86.0).hint_text("destino"));
-                            ui.add(TextEdit::singleline(&mut row.dest_port).desired_width(54.0).hint_text("puerto"));
+                            ui.add(TextEdit::singleline(&mut row.dest_host).desired_width(86.0).hint_text(t("hint-destination")));
+                            ui.add(TextEdit::singleline(&mut row.dest_port).desired_width(54.0).hint_text(t("hint-port")));
                         }
                     });
                     if ui.add(egui::Button::new(crate::ui::icons::X).frame(false)).on_hover_text(t("conn-edit-quitar-tunel")).clicked() {

@@ -29,7 +29,7 @@ impl fmt::Display for SecretError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             SecretError::Locked => write!(f, "{}", crate::i18n::t("err-secrets-locked")),
-            SecretError::WrongPassword => write!(f, "clave maestra incorrecta"),
+            SecretError::WrongPassword => write!(f, "{}", crate::i18n::t("err-secrets-wrong-password")),
             SecretError::Other(error) => write!(f, "{error:#}"),
         }
     }

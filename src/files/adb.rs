@@ -158,12 +158,12 @@ impl Adb {
         let started = tokio::task::spawn_blocking(|| std::process::Command::new("adb").arg("start-server").output()).await?;
         match started {
             Err(error) if error.kind() == io::ErrorKind::NotFound => {
-                bail!("No se encontró «adb». Instala Android platform-tools y añádelo al PATH.")
+                bail!(t("err-adb-not-found"))
             }
-            Err(error) => bail!("No se pudo ejecutar adb: {error}"),
+            Err(error) => bail!(crate::tf!("err-adb-run", "error" => error.to_string())),
             Ok(_) => {}
         }
-        self.dial().await.with_context(|| format!("no se pudo conectar con el servidor adb en {}", self.address))
+        self.dial().await.with_context(|| crate::tf!("err-adb-server", "address" => self.address.to_string()))
     }
 
     pub async fn devices(&self) -> anyhow::Result<Vec<Device>> {
@@ -182,27 +182,27 @@ impl Adb {
             request(&mut stream, &format!("host:connect:{wanted}")).await?;
             let answer = read_hex_string(&mut stream).await?;
             if answer.contains("failed") || answer.contains("cannot") || answer.contains("unable") {
-                bail!("No se pudo conectar con {wanted}: {answer}");
+                bail!(crate::tf!("err-adb-connect", "device" => wanted.to_string(), "answer" => answer));
             }
             devices = self.devices().await?;
         }
         let device = if wanted.is_empty() {
             match devices.as_slice() {
-                [] => bail!("No hay ningún dispositivo conectado. Enchufa el móvil con la depuración USB activada."),
+                [] => bail!(t("err-adb-no-device")),
                 [only] => only,
-                _ => bail!("Hay varios dispositivos conectados: elige uno en la conexión."),
+                _ => bail!(t("err-adb-many-devices")),
             }
         } else {
             devices
                 .iter()
                 .find(|d| d.serial == wanted)
-                .with_context(|| format!("No se encuentra el dispositivo {wanted}. ¿Está conectado y con la depuración USB activada?"))?
+                .with_context(|| crate::tf!("err-adb-missing", "device" => wanted.to_string()))?
         };
         match device.state.as_str() {
             "device" => Ok(device.serial.clone()),
-            "unauthorized" => bail!("El móvil no ha autorizado este equipo: acepta «Permitir depuración USB» en su pantalla y reconecta."),
-            "offline" => bail!("El dispositivo está sin conexión: desenchúfalo y vuelve a conectarlo."),
-            other => bail!("El dispositivo {} no está listo (estado: {other}).", device.serial),
+            "unauthorized" => bail!(t("err-adb-unauthorized")),
+            "offline" => bail!(t("err-adb-offline")),
+            other => bail!(crate::tf!("err-adb-not-ready", "device" => device.serial.to_string(), "state" => other.to_string())),
         }
     }
 

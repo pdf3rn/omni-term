@@ -268,7 +268,7 @@ pub(super) fn snippet_body(ui: &mut egui::Ui, form: &mut SnippetForm) -> bool {
         ui.add(TextEdit::singleline(&mut form.title).desired_width(f32::INFINITY));
         ui.end_row();
         ui.label(t("conn-edit-etiqueta"));
-        ui.add(TextEdit::singleline(&mut form.tag).hint_text("opcional").desired_width(200.0));
+        ui.add(TextEdit::singleline(&mut form.tag).hint_text(t("hint-optional")).desired_width(200.0));
         ui.end_row();
     });
     ui.label(t("prompts-contenido"));
@@ -294,7 +294,7 @@ pub(super) fn password_body(ui: &mut egui::Ui, form: &mut PasswordForm) -> bool 
         submitted |= entered(ui, &name);
         ui.end_row();
         ui.label(t("conn-edit-usuario"));
-        let user = ui.add(TextEdit::singleline(&mut form.user).hint_text("opcional").desired_width(f32::INFINITY));
+        let user = ui.add(TextEdit::singleline(&mut form.user).hint_text(t("hint-optional")).desired_width(f32::INFINITY));
         submitted |= entered(ui, &user);
         ui.end_row();
         ui.label(t("dialogs-contrasena"));

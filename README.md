@@ -15,13 +15,13 @@ A native, cross-platform terminal written in Rust, built like an IDE: local shel
 **Connections**
 - **SSH** with password, key (with passphrase), `ssh-agent` and interactive (2FA) authentication, jump hosts (`ProxyJump`), host key verification against `~/.ssh/known_hosts`, and a known-hosts browser.
 - **Telnet** and **serial** ports (baud, parity, flow control, live line controls).
-- **Containers**: a small manager for Docker and Podman that lists every container (also the stopped ones), starts, stops and restarts them, and opens a shell inside a running one. Open it from the "+" menu, *Ir → Contenedores* or the command palette.
+- **Containers**: a small manager for Docker and Podman that lists every container (also the stopped ones), starts, stops and restarts them, and opens a shell inside a running one. Open it from the "+" menu, *Go → Containers* or the command palette.
 - **Android (ADB)**: a shell and the file explorer for a device connected by USB or Wi-Fi, through the `adb` server (needs Android platform-tools installed).
 - Saved connections with a color and environment ("production", "staging") shown in the sidebar, tab, a band under the tabs and the window title, so you don't type into the wrong server.
 - Port forwarding per connection: `-L`, `-R` and `-D` (SOCKS5 proxy).
 - Snippets with search and `{{name}}` / `{{name=default}}` variables.
 - Password manager: `Ctrl+Alt+P` types a saved password into the terminal when a program asks for one (`sudo`, `su`, a key passphrase). It is sent as keystrokes, never through the clipboard. If the current line does not look like a password prompt, it asks before typing.
-- Passwords are managed in *Settings → Contraseñas (Passwords)*. In a saved SSH tab, that connection's password is offered first.
+- Passwords are managed in *Settings → Passwords*. In a saved SSH tab, that connection's password is offered first.
 
 **Files**
 - Two-pane explorer (local and remote) over **SFTP**, **FTP/FTPS** and **SMB 2/3**: drag and drop, recursive background transfers with cancellation, conflict resolution, permissions (where the protocol supports them) and a local trash.
@@ -74,7 +74,7 @@ xattr -cr omni-term.app
 
 `Ctrl+C` always goes to the application (it interrupts the process).
 
-On macOS the app shortcuts use `Cmd` instead of `Ctrl+Shift` (`Cmd+C`, `Cmd+V`, `Cmd+P`, `Cmd+W`…), so `Control` keeps reaching the terminal. The others: `Cmd+,` settings, `Cmd+=` / `Cmd+-` / `Cmd+0` font, `Cmd+1…9` tabs, `Cmd+Option+P` passwords, `Cmd+Option+arrows` move between panes, `Cmd+Ctrl+arrows` resize them and `Cmd+Shift+Enter` zooms a pane. The menus and *Settings → Atajos de teclado* show the keys for your system.
+On macOS the app shortcuts use `Cmd` instead of `Ctrl+Shift` (`Cmd+C`, `Cmd+V`, `Cmd+P`, `Cmd+W`…), so `Control` keeps reaching the terminal. The others: `Cmd+,` settings, `Cmd+=` / `Cmd+-` / `Cmd+0` font, `Cmd+1…9` tabs, `Cmd+Option+P` passwords, `Cmd+Option+arrows` move between panes, `Cmd+Ctrl+arrows` resize them and `Cmd+Shift+Enter` zooms a pane. The menus and *Settings → Keyboard shortcuts* show the keys for your system.
 
 ## Data
 

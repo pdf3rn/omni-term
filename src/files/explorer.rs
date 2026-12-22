@@ -783,7 +783,7 @@ impl Explorer {
         };
         let outcome = match &mut dialog {
             Dialog::NewFolder { name, .. } => accept_or_cancel(shell(ctx, Spec::new(t("explorer-nueva-carpeta")).width(380.0).accept(t("explorer-crear")), |ui| {
-                let field = ui.add(TextEdit::singleline(name).desired_width(f32::INFINITY).hint_text("nombre"));
+                let field = ui.add(TextEdit::singleline(name).desired_width(f32::INFINITY).hint_text(t("hint-name")));
                 field.request_focus();
                 field.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter))
             })),
