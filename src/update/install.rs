@@ -158,9 +158,7 @@ pub fn prepare(plan: &Plan, version: &str, progress: &Progress, wake: &dyn Fn())
     verify_signature(&sums, &signature)?;
     let expected = expected_hash(&String::from_utf8_lossy(&sums), &plan.asset.name).ok_or_else(|| t("update-err-signature").to_string())?;
 
-    let staging = staging_dir(version);
-    let _ = std::fs::remove_dir_all(&staging);
-    std::fs::create_dir_all(&staging).map_err(|e| crate::tf!("update-err-disk", "error" => e.to_string()))?;
+    let staging = staging_dir(version).map_err(|e| crate::tf!("update-err-disk", "error" => e.to_string()))?;
     let file = staging.join(&plan.asset.name);
     let result = download(&plan.asset.url, plan.asset.size, &file, progress, wake).and_then(|()| {
         progress.installing.store(true, Ordering::Relaxed);
@@ -245,8 +243,28 @@ fn sha256_file(path: &Path) -> std::io::Result<String> {
     Ok(hasher.finalize().iter().map(|b| format!("{b:02x}")).collect())
 }
 
-fn staging_dir(version: &str) -> PathBuf {
-    std::env::temp_dir().join(format!("omni-term-update-{version}"))
+/// Carpeta nueva y privada para la descarga. El nombre lleva una parte al azar y la carpeta se crea sin
+/// `create_dir_all`, así que falla si ya existe: en un `/tmp` compartido nadie puede prepararla antes ni
+/// cambiar los archivos entre la comprobación de la suma y la sustitución.
+fn staging_dir(version: &str) -> std::io::Result<PathBuf> {
+    let mut builder = std::fs::DirBuilder::new();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::DirBuilderExt;
+        builder.mode(0o700);
+    }
+    for _ in 0..8 {
+        let mut random = [0u8; 8];
+        getrandom::fill(&mut random).map_err(|e| std::io::Error::other(e.to_string()))?;
+        let suffix: String = random.iter().map(|b| format!("{b:02x}")).collect();
+        let dir = std::env::temp_dir().join(format!("omni-term-update-{version}-{suffix}"));
+        match builder.create(&dir) {
+            Ok(()) => return Ok(dir),
+            Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => continue,
+            Err(error) => return Err(error),
+        }
+    }
+    Err(std::io::Error::new(std::io::ErrorKind::AlreadyExists, "omni-term-update"))
 }
 
 /// `ruta` + sufijo, en la misma carpeta: `omni-term` → `omni-term.old`.
@@ -452,6 +470,21 @@ mod tests {
         assert!(verify_with(TEST_KEY, b"hash  otro-archivo\n", TEST_SIGNATURE).is_err());
         assert!(verify_signature(TEST_SUMS, TEST_SIGNATURE).is_err());
         assert!(verify_signature(TEST_SUMS, "no es una firma").is_err());
+    }
+
+    #[test]
+    fn each_download_gets_its_own_private_folder() {
+        let first = staging_dir("9.9.9").unwrap();
+        let second = staging_dir("9.9.9").unwrap();
+        assert_ne!(first, second);
+        assert!(first.file_name().unwrap().to_string_lossy().starts_with("omni-term-update-9.9.9-"));
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            assert_eq!(std::fs::metadata(&first).unwrap().permissions().mode() & 0o777, 0o700);
+        }
+        std::fs::remove_dir_all(first).unwrap();
+        std::fs::remove_dir_all(second).unwrap();
     }
 
     #[test]
