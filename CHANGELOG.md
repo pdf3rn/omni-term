@@ -3,6 +3,35 @@
 Todos los cambios notables de omni-term. A partir de la 0.1.0 este archivo lo actualiza release-plz a partir de los commits convencionales.
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa [versionado semántico](https://semver.org/lang/es/).
 
+## [0.1.17](https://github.com/pdf3rn/omni-term/compare/v0.1.16...v0.1.17) - 2026-12-22
+
+### Fixed
+
+- *(files)* allow the deprecated ring TLS provider for FTPS
+- *(deps)* update serde_json, url and p521 for security advisories
+- *(store)* wait for the database when another window is writing
+- *(ssh)* keep trying agent keys after one fails to sign
+- *(ssh)* route remote tunnels on the port the server assigns
+- *(i18n)* translate adb errors, field hints and docs menu names
+- *(update)* stage downloads in a new private folder
+- *(files)* stop recursive transfers from looping through links
+- *(files)* reject server file names that leave the download folder
+
+### Other
+
+- *(deps)* bump the cargo-minor-and-patch group across 1 directory with 11 updates ([#61](https://github.com/pdf3rn/omni-term/pull/61))
+- *(deps)* bump rfd from 0.17.2 to 0.18.0 ([#47](https://github.com/pdf3rn/omni-term/pull/47))
+- *(deps)* bump rusqlite from 0.41.1 to 0.43.0 ([#46](https://github.com/pdf3rn/omni-term/pull/46))
+- *(deps)* bump suppaftp from 12.2.1 to 13.0.0 ([#45](https://github.com/pdf3rn/omni-term/pull/45))
+- *(audit)* ignore the AVX-512 advisory for the older curve25519-dalek
+- check formatting and clippy on every push
+- format the code with rustfmt
+- fix the clippy warnings
+- *(release)* verify the appimagetool download checksum
+- *(ui)* unlock the master key off the UI thread
+- *(files)* reuse listing sizes when planning downloads
+- *(release)* build linux binary on ubuntu-22.04
+
 ## [0.1.16](https://github.com/pdf3rn/omni-term/compare/v0.1.15...v0.1.16) - 2026-11-20
 
 ### Added
