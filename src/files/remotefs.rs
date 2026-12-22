@@ -35,6 +35,12 @@ pub trait RemoteFs: Send + Sync {
     /// Crea (o sobrescribe) un archivo. `shutdown` debe dejarlo completo en el servidor.
     async fn open_write(&self, path: &str) -> anyhow::Result<Writer>;
 
+    /// Ruta real de `path`, con los enlaces resueltos, si el protocolo la da. Sirve para no recorrer dos veces
+    /// la misma carpeta cuando un enlace apunta hacia arriba.
+    async fn canonical(&self, _path: &str) -> Option<String> {
+        None
+    }
+
     /// ¿Admite cambiar permisos POSIX? Si no, el botón «Permisos» se deshabilita.
     fn supports_permissions(&self) -> bool {
         false
@@ -66,6 +72,10 @@ impl RemoteFs for Sftp {
 
     async fn size(&self, path: &str) -> u64 {
         self.session.metadata(path.to_string()).await.ok().and_then(|m| m.size).unwrap_or(0)
+    }
+
+    async fn canonical(&self, path: &str) -> Option<String> {
+        self.session.canonicalize(path.to_string()).await.ok()
     }
 
     async fn make_dir(&self, path: &str) -> anyhow::Result<()> {

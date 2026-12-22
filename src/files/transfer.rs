@@ -14,6 +14,8 @@ use crate::files::remotefs::RemoteFs;
 use crate::files::sftp;
 
 const CHUNK: usize = 64 * 1024;
+/// Niveles de carpetas que recorre una transferencia: corta los bucles de enlaces que no se pueden detectar.
+const MAX_DEPTH: usize = 64;
 
 /// Un nombre que llega del otro lado sirve como nombre de archivo local: nada de separadores, `..` ni unidades.
 /// Un servidor malicioso podría mandar `../../.bashrc` o una ruta absoluta para escribir fuera del destino.
@@ -250,19 +252,28 @@ async fn free_remote_name(fs: &dyn RemoteFs, target: &str) -> String {
 
 fn plan_local(sources: &[PathBuf], remote_dir: &str) -> anyhow::Result<Vec<Item>> {
     let mut items = Vec::new();
-    let mut stack: Vec<(PathBuf, String)> = sources
+    // Carpetas ya recorridas, por su ruta real: un enlace a una carpeta superior no vuelve a entrar.
+    let mut visited = std::collections::HashSet::new();
+    let mut stack: Vec<(PathBuf, String, usize)> = sources
         .iter()
-        .filter_map(|path| path.file_name().map(|name| (path.clone(), sftp::join(remote_dir, &name.to_string_lossy()))))
+        .filter_map(|path| path.file_name().map(|name| (path.clone(), sftp::join(remote_dir, &name.to_string_lossy()), 0)))
         .rev()
         .collect();
-    while let Some((path, target)) = stack.pop() {
+    while let Some((path, target, depth)) = stack.pop() {
         let metadata = std::fs::metadata(&path)?;
         if metadata.is_dir() {
+            let real = std::fs::canonicalize(&path).unwrap_or_else(|_| path.clone());
+            if !visited.insert(real) {
+                continue;
+            }
+            if depth >= MAX_DEPTH {
+                bail!(crate::tf!("err-transfer-too-deep", "path" => path.to_string_lossy().into_owned()));
+            }
             items.push(Item { source: path.to_string_lossy().into_owned(), target: target.clone(), is_dir: true, size: 0 });
             let mut children: Vec<_> = std::fs::read_dir(&path)?.filter_map(Result::ok).collect();
             children.sort_by_key(|entry| entry.file_name());
             for child in children.into_iter().rev() {
-                stack.push((child.path(), sftp::join(&target, &child.file_name().to_string_lossy())));
+                stack.push((child.path(), sftp::join(&target, &child.file_name().to_string_lossy()), depth + 1));
             }
         } else {
             items.push(Item { source: path.to_string_lossy().into_owned(), target, is_dir: false, size: metadata.len() });
@@ -298,20 +309,30 @@ async fn run_download(
     mut context: Context,
 ) -> anyhow::Result<()> {
     let mut items: Vec<Item> = Vec::new();
-    let mut stack: Vec<(String, bool, PathBuf)> = Vec::new();
+    let mut visited = std::collections::HashSet::new();
+    let mut stack: Vec<(String, bool, PathBuf, usize)> = Vec::new();
     for (path, is_dir) in sources.into_iter().rev() {
         let target = local_dir.join(sftp::file_name(&path));
-        stack.push((path, is_dir, target));
+        stack.push((path, is_dir, target, 0));
     }
-    while let Some((path, is_dir, target)) = stack.pop() {
+    while let Some((path, is_dir, target, depth)) = stack.pop() {
         if is_dir {
+            // Donde el protocolo da la ruta real, un enlace a una carpeta ya recorrida no se repite.
+            if let Some(real) = fs.canonical(&path).await
+                && !visited.insert(real)
+            {
+                continue;
+            }
+            if depth >= MAX_DEPTH {
+                bail!(crate::tf!("err-transfer-too-deep", "path" => path));
+            }
             items.push(Item { source: path.clone(), target: target.to_string_lossy().into_owned(), is_dir: true, size: 0 });
             let children = fs.list(&path).await?;
             for child in children.into_iter().rev() {
                 if !safe_name(&child.name) {
                     bail!(crate::tf!("err-transfer-bad-name", "name" => child.name.escape_debug().to_string()));
                 }
-                stack.push((sftp::join(&path, &child.name), child.is_dir, target.join(&child.name)));
+                stack.push((sftp::join(&path, &child.name), child.is_dir, target.join(&child.name), depth + 1));
             }
         } else {
             let size = fs.size(&path).await;
@@ -389,6 +410,21 @@ mod tests {
         for bad in ["", ".", "..", "../x", "/etc/passwd", "a/b", "a\\b", "..\\x", "a\0b"] {
             assert!(!safe_name(bad), "{bad:?}");
         }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_link_back_to_a_parent_is_not_followed_forever() {
+        let dir = std::env::temp_dir().join(format!("omniterm-loop-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("proj/sub")).unwrap();
+        std::fs::write(dir.join("proj/sub/a.txt"), b"1").unwrap();
+        std::os::unix::fs::symlink(dir.join("proj"), dir.join("proj/sub/back")).unwrap();
+
+        let items = plan_local(&[dir.join("proj")], "/srv").unwrap();
+        let targets: Vec<_> = items.iter().map(|i| i.target.as_str()).collect();
+        assert_eq!(targets, ["/srv/proj", "/srv/proj/sub", "/srv/proj/sub/a.txt"]);
+        std::fs::remove_dir_all(dir).ok();
     }
 
     #[test]

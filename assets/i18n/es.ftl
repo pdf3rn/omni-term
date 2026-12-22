@@ -801,6 +801,7 @@ err-adb-unexpected = respuesta inesperada del servidor adb: { $reply }
 err-no-chmod = este protocolo no admite cambiar permisos
 transfer-and-more = { $first } y { $n } más
 err-transfer-bad-name = el servidor devolvió un nombre de archivo no válido: { $name }
+err-transfer-too-deep = demasiadas carpetas anidadas en { $path } (¿un enlace que apunta a sí mismo?)
 err-secrets-locked = el almacén de secretos está bloqueado
 err-store-auth-unknown = método de autenticación desconocido: { $name }
 store-system-shell = shell del sistema
