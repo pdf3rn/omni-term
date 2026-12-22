@@ -8,6 +8,8 @@ On Linux you need the development headers for `libxkbcommon`, `wayland`, `x11` a
 cargo build --locked
 cargo test --locked      # includes end-to-end tests against a private sshd on Linux
 cargo run -- --keys      # prints received keys and the bytes sent
+cargo fmt                # CI checks the format with rustfmt.toml
+cargo clippy --locked --all-targets -- -D warnings
 ```
 
 Always use `--locked`: `Cargo.lock` pins `picky` and the `smb-*` crates to versions that build together.
