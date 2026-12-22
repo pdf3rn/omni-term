@@ -753,16 +753,20 @@ async fn authenticate(
             }
             let hash = session.best_supported_rsa_hash().await?.flatten();
             let mut last = None;
+            let mut sign_error = None;
             for identity in identities {
                 let key = identity.public_key().into_owned();
-                let result = session
-                    .authenticate_publickey_with(user.clone(), key, hash, &mut agent)
-                    .await
-                    .map_err(|e| anyhow!(crate::tf!("err-ssh-agent-sign", "error" => e.to_string())))?;
-                if result.success() {
-                    return Ok(());
+                // Una clave que el agente no puede firmar (una llave física sin conectar, por ejemplo) no impide probar las demás.
+                match session.authenticate_publickey_with(user.clone(), key, hash, &mut agent).await {
+                    Ok(result) if result.success() => return Ok(()),
+                    Ok(result) => last = Some(result),
+                    Err(error) => sign_error = Some(error),
                 }
-                last = Some(result);
+            }
+            if last.is_none()
+                && let Some(error) = sign_error
+            {
+                bail!(crate::tf!("err-ssh-agent-sign", "error" => error.to_string()));
             }
             last
         }
