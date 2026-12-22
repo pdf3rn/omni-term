@@ -90,6 +90,8 @@ jobs:
           cp packaging/icons/256x256/omni-term.png "$appdir/omni-term.png"
           ln -s usr/bin/omni-term "$appdir/AppRun"
           curl -fsSL -o appimagetool https://github.com/AppImage/appimagetool/releases/download/1.9.0/appimagetool-x86_64.AppImage
+          # Suma fijada de la 1.9.0: si el archivo cambia en origen, la release se detiene en lugar de ejecutarlo.
+          echo "46fdd785094c7f6e545b61afcfb0f3d98d8eab243f644b4b17698c01d06083d1  appimagetool" | sha256sum -c -
           chmod +x appimagetool
           ARCH=x86_64 ./appimagetool --appimage-extract-and-run "$appdir" "dist/$name.AppImage"
 
